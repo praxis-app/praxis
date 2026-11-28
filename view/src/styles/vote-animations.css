@@ -30,7 +30,7 @@
 
   /* TUNE(vote-animations): Button ripple ramp-in and release fade durations */
   --animate-vote-ripple: vote-ripple 220ms ease-out both;
-  --animate-vote-ripple-fade: vote-ripple-fade 640ms ease-out both;
+  --animate-vote-ripple-fade: vote-ripple-fade 480ms ease-out both;
 
   /* TUNE(vote-animations): Button ripple starting opacity and scale */
   @keyframes vote-ripple {
