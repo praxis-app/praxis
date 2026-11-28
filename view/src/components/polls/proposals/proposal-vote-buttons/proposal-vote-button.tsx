@@ -44,8 +44,10 @@ export const ProposalVoteButton = ({
       size="sm"
       className={cn(
         'relative isolate col-span-1 overflow-hidden',
-        isSelected && 'bg-primary/15!',
         isDisabled && 'hover:bg-background dark:hover:bg-input/30 opacity-50',
+
+        // TUNE(vote-animations): Selected button background
+        isSelected && 'bg-primary/15!',
       )}
       onPointerDown={handlePointerDown}
       onPointerUp={release}
@@ -75,6 +77,7 @@ export const ProposalVoteButton = ({
             }
           }}
         >
+          {/* TUNE(vote-animations): Ripple gradient shape. The 85% sets where the edge color stops */}
           <span className="animate-vote-ripple block size-full rounded-full bg-[radial-gradient(circle_closest-side,var(--vote-ripple-center),var(--vote-ripple-edge)_85%,transparent)]" />
         </span>
       ))}

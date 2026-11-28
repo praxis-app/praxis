@@ -1,5 +1,7 @@
 import { useRef, useState } from 'react';
 
+// TUNE(vote-animations): Minimum time a tapped ripple
+// stays at full strength before fading
 const MIN_PEAK_MS = 360;
 
 interface VoteRipple {

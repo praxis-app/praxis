@@ -1,16 +1,23 @@
 @theme inline {
   --color-vote-accent: var(--vote-accent);
+
+  /* TUNE(vote-animations): Icon select motions: duration and easing per vote type */
   --animate-vote-agree: vote-agree-settle 480ms
     cubic-bezier(0.34, 1.56, 0.64, 1) both;
+
   --animate-vote-disagree: vote-disagree-turn 480ms
     cubic-bezier(0.34, 1.56, 0.64, 1) both;
   --animate-vote-abstain: vote-abstain-recede 480ms
     cubic-bezier(0.22, 1, 0.36, 1) both;
   --animate-vote-block: vote-block-press 480ms cubic-bezier(0.22, 1, 0.36, 1)
     both;
+
+  /* TUNE(vote-animations): Icon retract and failed-vote rollback motions */
   --animate-vote-retract: vote-retract 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
   --animate-vote-rollback: vote-rollback 420ms cubic-bezier(0.22, 1, 0.36, 1)
     both;
+
+  /* TUNE(vote-animations): Icon accent marks: duration, easing and delay */
   --animate-vote-flourish-draw: vote-flourish-draw 420ms ease-out 60ms both;
   --animate-vote-flourish-sweep: vote-flourish-sweep 420ms ease-out 60ms both;
   --animate-vote-flourish-contract: vote-flourish-contract 420ms ease-out 60ms
@@ -20,9 +27,12 @@
     cubic-bezier(0.22, 1, 0.36, 1) both;
   --animate-vote-counted-ring: vote-counted-ring 600ms ease-out both;
   --animate-badge-ratify: badge-ratify 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
+
+  /* TUNE(vote-animations): Button ripple ramp-in and release fade durations */
   --animate-vote-ripple: vote-ripple 220ms ease-out both;
   --animate-vote-ripple-fade: vote-ripple-fade 640ms ease-out both;
 
+  /* TUNE(vote-animations): Button ripple starting opacity and scale */
   @keyframes vote-ripple {
     from {
       opacity: 0;
@@ -52,17 +62,22 @@
 }
 
 :root {
-  --vote-accent: oklch(0.55 0.18 275);
+  /* TUNE(vote-animations): Button ripple colors in light mode */
   --vote-ripple-center: oklch(0.145 0 0 / 12%);
+
   --vote-ripple-edge: oklch(0.145 0 0 / 4%);
+  --vote-accent: oklch(0.55 0.18 275);
 }
 
 .dark {
-  --vote-accent: oklch(0.74 0.14 275);
+  /* TUNE(vote-animations): Button ripple colors in dark mode */
   --vote-ripple-center: oklch(0.92 0 0 / 36%);
+
   --vote-ripple-edge: oklch(0.92 0 0 / 12%);
+  --vote-accent: oklch(0.74 0.14 275);
 }
 
+/* TUNE(vote-animations): Icon motion keyframes: shape of each movement */
 @keyframes vote-agree-settle {
   from {
     opacity: 0.5;

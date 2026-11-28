@@ -131,6 +131,7 @@ export const VoteIcon = ({ voteType, isSelected, motion }: Props) => {
               ))}
             </mask>
           </defs>
+          {/* TUNE(vote-animations): Icon fill fade when selected or deselected */}
           <path
             d={shapePath}
             fill="currentColor"
@@ -148,6 +149,7 @@ export const VoteIcon = ({ voteType, isSelected, motion }: Props) => {
           ))}
         </svg>
       </span>
+      {/* TUNE(vote-animations): Accent mark size and stroke width */}
       {motion === 'select' && (
         <svg
           viewBox="-16 -16 32 32"
