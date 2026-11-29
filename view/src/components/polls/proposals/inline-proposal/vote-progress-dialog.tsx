@@ -101,15 +101,13 @@ export const VoteProgressDialog = ({
       <DialogTrigger asChild>
         <button className="flex cursor-pointer items-center gap-1.5">
           <span className="relative inline-flex">
-            <span
+            <MdHowToVote
               key={`drop-${countedNonce}`}
               className={cn(
-                'inline-flex',
+                'text-muted-foreground',
                 countedNonce > 0 && 'motion-safe:animate-vote-counted-drop',
               )}
-            >
-              <MdHowToVote className="text-muted-foreground" />
-            </span>
+            />
             {countedNonce > 0 && (
               <span
                 key={`ring-${countedNonce}`}

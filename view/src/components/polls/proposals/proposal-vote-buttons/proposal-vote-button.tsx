@@ -1,6 +1,8 @@
 import { useVoteRipples } from '@/components/polls/proposals/proposal-vote-buttons/use-vote-ripples';
-import { type VoteMotion } from '@/components/polls/proposals/proposal-vote-buttons/vote-animation.types';
-import { VoteIcon } from '@/components/polls/proposals/proposal-vote-buttons/vote-icon';
+import {
+  VoteIcon,
+  type VoteMotion,
+} from '@/components/polls/proposals/proposal-vote-buttons/vote-icon';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/shared.utils';
 import { type VoteType } from '@/types/vote.types';
@@ -27,13 +29,13 @@ export const ProposalVoteButton = ({
 
   const handlePointerDown = (event: PointerEvent<HTMLButtonElement>) => {
     if (!isDisabled && event.button === 0) {
-      press(event.currentTarget, event.clientX, event.clientY);
+      press(event.currentTarget, { x: event.clientX, y: event.clientY });
     }
   };
 
   const handleClick = (event: MouseEvent<HTMLButtonElement>) => {
     if (!isDisabled && event.detail === 0) {
-      press(event.currentTarget, undefined, undefined, false);
+      press(event.currentTarget);
     }
     onClick();
   };

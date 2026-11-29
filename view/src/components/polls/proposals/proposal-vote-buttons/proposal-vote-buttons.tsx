@@ -3,7 +3,7 @@ import {
   useProposalVote,
   type VoteResult,
 } from '@/components/polls/proposals/proposal-vote-buttons/use-proposal-vote';
-import { type VoteMotion } from '@/components/polls/proposals/proposal-vote-buttons/vote-animation.types';
+import { type VoteMotion } from '@/components/polls/proposals/proposal-vote-buttons/vote-icon';
 import {
   ProposalVoteConfirmationDialog,
   type ProposalVoteConfirmationType,
@@ -81,12 +81,6 @@ export const ProposalVoteButtons = ({
     feedQueryKey,
     onVoteSuccess,
     updateCachedProposal,
-    onRollback: (failedVoteType) => {
-      const rolledBackVoteType = failedVoteType ?? myVote?.voteType;
-      if (rolledBackVoteType) {
-        setLastMotion({ voteType: rolledBackVoteType, motion: 'rollback' });
-      }
-    },
   });
 
   const blockingRestricted =
@@ -106,7 +100,9 @@ export const ProposalVoteButtons = ({
     }
     const isRetracting = displayedVoteType === voteType;
     setLastMotion({ voteType, motion: isRetracting ? 'retract' : 'select' });
-    castVote(isRetracting ? null : voteType);
+    castVote(isRetracting ? null : voteType, {
+      onError: () => setLastMotion({ voteType, motion: 'rollback' }),
+    });
   };
 
   const handleVoteBtnClick = (voteType: VoteType) => {

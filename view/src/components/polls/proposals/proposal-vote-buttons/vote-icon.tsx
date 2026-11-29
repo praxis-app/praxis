@@ -1,7 +1,8 @@
-import { type VoteMotion } from '@/components/polls/proposals/proposal-vote-buttons/vote-animation.types';
 import { cn } from '@/lib/shared.utils';
 import { type VoteType } from '@/types/vote.types';
 import { type ReactNode, useId } from 'react';
+
+export type VoteMotion = 'select' | 'retract' | 'rollback';
 
 interface Props {
   voteType: VoteType;
@@ -16,8 +17,6 @@ interface VoteGlyph {
   flourish: ReactNode;
 }
 
-const FLOURISH_CLASS_NAME = 'stroke-vote-accent';
-
 const VOTE_GLYPHS: Record<VoteType, VoteGlyph> = {
   agree: {
     shapePath:
@@ -29,7 +28,7 @@ const VOTE_GLYPHS: Record<VoteType, VoteGlyph> = {
         d="M5 -9.5l2.5 2.5 4.5-5"
         pathLength={1}
         strokeDasharray="1 1"
-        className={cn(FLOURISH_CLASS_NAME, 'animate-vote-flourish-draw')}
+        className="animate-vote-flourish-draw"
       />
     ),
   },
@@ -43,7 +42,7 @@ const VOTE_GLYPHS: Record<VoteType, VoteGlyph> = {
         d="M-9.53 5.5A11 11 0 0 1-3.76-10.34"
         pathLength={1}
         strokeDasharray="1 1"
-        className={cn(FLOURISH_CLASS_NAME, 'animate-vote-flourish-sweep')}
+        className="animate-vote-flourish-sweep"
       />
     ),
   },
@@ -54,10 +53,7 @@ const VOTE_GLYPHS: Record<VoteType, VoteGlyph> = {
     flourish: (
       <circle
         r={9}
-        className={cn(
-          FLOURISH_CLASS_NAME,
-          'animate-vote-flourish-contract origin-center transform-fill',
-        )}
+        className="animate-vote-flourish-contract origin-center transform-fill"
       />
     ),
   },
@@ -73,10 +69,7 @@ const VOTE_GLYPHS: Record<VoteType, VoteGlyph> = {
         y1={11.5}
         x2={9}
         y2={11.5}
-        className={cn(
-          FLOURISH_CLASS_NAME,
-          'animate-vote-flourish-spread origin-center transform-fill',
-        )}
+        className="animate-vote-flourish-spread origin-center transform-fill"
       />
     ),
   },
@@ -135,13 +128,10 @@ export const VoteIcon = ({ voteType, isSelected, motion }: Props) => {
           <path
             d={shapePath}
             fill="currentColor"
-            stroke="currentColor"
+            stroke="none"
             mask={`url(#${maskId})`}
-            className="transition-[fill-opacity,stroke-opacity] duration-200 motion-reduce:transition-none"
-            style={{
-              fillOpacity: isSelected ? 1 : 0,
-              strokeOpacity: isSelected ? 1 : 0,
-            }}
+            className="transition-[fill-opacity] duration-200 motion-reduce:transition-none"
+            style={{ fillOpacity: isSelected ? 1 : 0 }}
           />
           <path d={shapePath} />
           {glyphPaths.map((path) => (
@@ -157,7 +147,7 @@ export const VoteIcon = ({ voteType, isSelected, motion }: Props) => {
           strokeWidth={1.5}
           strokeLinecap="round"
           strokeLinejoin="round"
-          className="pointer-events-none absolute top-1/2 left-1/2 size-8 -translate-x-1/2 -translate-y-1/2 overflow-visible motion-reduce:hidden"
+          className="stroke-vote-accent pointer-events-none absolute top-1/2 left-1/2 size-8 -translate-x-1/2 -translate-y-1/2 overflow-visible motion-reduce:hidden"
         >
           {flourish}
         </svg>

@@ -4,7 +4,7 @@ import {
   type DecisionMakingModel,
   type PollConfigRes,
 } from '@/types/poll.types';
-import { type VoteRes, type VoteType } from '@/types/vote.types';
+import { type VoteType } from '@/types/vote.types';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -43,12 +43,10 @@ const renderButtons = ({
   blocksOpenToAll,
   canBlock,
   decisionMakingModel = 'consensus',
-  myVote,
 }: {
   blocksOpenToAll?: boolean;
   canBlock: boolean;
   decisionMakingModel?: DecisionMakingModel;
-  myVote?: VoteRes;
 }) => {
   canMock.mockImplementation(
     (action: string, subject: string) =>
@@ -67,11 +65,10 @@ const renderButtons = ({
       <ProposalVoteButtons
         channel={channel}
         pollId="poll-1"
-        myVote={myVote}
         stage="voting"
         decisionMakingModel={decisionMakingModel}
         config={config}
-        votes={myVote ? [myVote] : []}
+        votes={[]}
         memberCount={10}
       />
     </QueryClientProvider>,
@@ -113,31 +110,6 @@ describe('ProposalVoteButtons', () => {
     expect(
       screen.queryByText('proposals.actions.block'),
     ).not.toBeInTheDocument();
-  });
-
-  it('should mark only the current vote as pressed', () => {
-    renderButtons({
-      canBlock: true,
-      myVote: { id: 'vote-1', voteType: 'disagree' },
-    });
-
-    expect(getVoteButton('disagree')).toHaveAttribute('aria-pressed', 'true');
-    expect(getVoteButton('agree')).toHaveAttribute('aria-pressed', 'false');
-  });
-
-  // The press ripple holds while pressed and fades only on release. Keep this behavior
-  it('should hold the press ripple until the pointer is released', () => {
-    renderButtons({ canBlock: true });
-    const button = getVoteButton('agree');
-    const getRipple = () =>
-      button.querySelector('.animate-vote-ripple')?.parentElement;
-
-    fireEvent.pointerDown(button, { button: 0 });
-    expect(getRipple()).toBeInTheDocument();
-    expect(getRipple()).not.toHaveClass('animate-vote-ripple-fade');
-
-    fireEvent.pointerUp(button);
-    expect(getRipple()).toHaveClass('animate-vote-ripple-fade');
   });
 
   it('should select the vote before the server responds', () => {

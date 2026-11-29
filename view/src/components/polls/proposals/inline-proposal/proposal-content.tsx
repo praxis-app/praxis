@@ -168,7 +168,7 @@ export const ProposalContent = ({
             if (result.action !== 'delete') {
               setCountedNonce((nonce) => nonce + 1);
             }
-            if (result.isRatifyingVote && !result.closedReason) {
+            if (result.isRatifyingVote) {
               setHasCastRatifyingVote(true);
             }
             onPollChange?.();

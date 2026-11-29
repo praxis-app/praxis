@@ -31,7 +31,6 @@ interface Options {
   myVote?: VoteRes;
   feedQueryKey?: QueryKey;
   onVoteSuccess?: (result: VoteResult) => void;
-  onRollback: (failedVoteType: VoteType | null) => void;
   updateCachedProposal?: (update: (proposal: PollRes) => PollRes) => void;
 }
 
@@ -41,7 +40,6 @@ export const useProposalVote = ({
   myVote,
   feedQueryKey,
   onVoteSuccess,
-  onRollback,
   updateCachedProposal,
 }: Options) => {
   const { serverId } = useServerData();
@@ -197,10 +195,7 @@ export const useProposalVote = ({
       applyVoteResult(result);
       onVoteSuccess?.(result);
     },
-    onError: (error, voteType) => {
-      onRollback(voteType);
-      handleError(error);
-    },
+    onError: handleError,
   });
 
   const displayedVoteType = isPending
