@@ -138,3 +138,29 @@ fn cache_control_for_path(path: &Path) -> &'static str {
         REVALIDATE_CACHE_CONTROL
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn hashed_assets_are_cached_immutably() {
+        assert_eq!(
+            cache_control_for_path(Path::new(
+                "/app/static/assets/index-BkCfPHGZ.js"
+            )),
+            IMMUTABLE_CACHE_CONTROL
+        );
+    }
+
+    #[test]
+    fn service_worker_manifest_and_html_are_revalidated() {
+        for file in ["sw.js", "manifest.webmanifest", "index.html"] {
+            assert_eq!(
+                cache_control_for_path(&Path::new("/app/static").join(file)),
+                REVALIDATE_CACHE_CONTROL,
+                "{file}"
+            );
+        }
+    }
+}

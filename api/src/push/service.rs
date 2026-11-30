@@ -1,0 +1,300 @@
+use axum::http::StatusCode;
+use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
+use chrono::Utc;
+use entity::{
+    enums::NotificationKind, notifications, push_subscriptions, servers,
+};
+use sea_orm::{
+    prelude::Uuid, sea_query::OnConflict, ActiveValue::Set, ColumnTrait,
+    DatabaseConnection, EntityTrait, QueryFilter,
+};
+use std::{collections::HashMap, time::Duration};
+use web_push_native::{p256::PublicKey, Auth, WebPushBuilder};
+
+use super::{
+    config::{push_config, PushConfig},
+    types::{CreateSubscriptionRequest, PushPayload},
+};
+use crate::common::{ApiError, AppResult};
+
+const MAX_ENDPOINT_LENGTH: usize = 2048;
+const AUTH_SECRET_LENGTH: usize = 16;
+const PUSH_TTL: Duration = Duration::from_secs(24 * 60 * 60);
+
+pub(super) fn public_key() -> Option<String> {
+    push_config().map(|config| config.public_key.clone())
+}
+
+pub(super) async fn upsert_subscription(
+    database: &DatabaseConnection,
+    user_id: Uuid,
+    request: CreateSubscriptionRequest,
+) -> AppResult<()> {
+    validate_endpoint(&request.endpoint)?;
+    decode_keys(&request.keys.p256dh, &request.keys.auth)
+        .ok_or_else(|| bad_request("Invalid push subscription keys."))?;
+
+    let now = Utc::now().fixed_offset();
+    let subscription = push_subscriptions::ActiveModel {
+        id: Set(Uuid::new_v4()),
+        user_id: Set(user_id),
+        endpoint: Set(request.endpoint),
+        p256dh: Set(request.keys.p256dh),
+        auth: Set(request.keys.auth),
+        created_at: Set(now),
+        updated_at: Set(now),
+    };
+
+    push_subscriptions::Entity::insert(subscription)
+        .on_conflict(
+            OnConflict::column(push_subscriptions::Column::Endpoint)
+                .update_columns([
+                    push_subscriptions::Column::UserId,
+                    push_subscriptions::Column::P256dh,
+                    push_subscriptions::Column::Auth,
+                    push_subscriptions::Column::UpdatedAt,
+                ])
+                .to_owned(),
+        )
+        .exec(database)
+        .await
+        .map_err(internal_error)?;
+
+    Ok(())
+}
+
+pub(super) async fn delete_subscription(
+    database: &DatabaseConnection,
+    user_id: Uuid,
+    endpoint: &str,
+) -> AppResult<()> {
+    push_subscriptions::Entity::delete_many()
+        .filter(push_subscriptions::Column::UserId.eq(user_id))
+        .filter(push_subscriptions::Column::Endpoint.eq(endpoint))
+        .exec(database)
+        .await
+        .map_err(internal_error)?;
+
+    Ok(())
+}
+
+pub(crate) fn send_notification_pushes(
+    database: &DatabaseConnection,
+    created: &[notifications::Model],
+) {
+    let Some(config) = push_config() else {
+        return;
+    };
+    if created.is_empty() {
+        return;
+    }
+
+    let database = database.clone();
+    let created = created.to_vec();
+    tokio::spawn(async move {
+        if let Err(error) = deliver(config, &database, &created).await {
+            tracing::warn!("failed to send push notifications: {error}");
+        }
+    });
+}
+
+async fn deliver(
+    config: &PushConfig,
+    database: &DatabaseConnection,
+    created: &[notifications::Model],
+) -> Result<(), sea_orm::DbErr> {
+    let recipient_ids: Vec<Uuid> = created
+        .iter()
+        .map(|notification| notification.recipient_user_id)
+        .collect();
+    let subscriptions = push_subscriptions::Entity::find()
+        .filter(push_subscriptions::Column::UserId.is_in(recipient_ids))
+        .all(database)
+        .await?;
+    if subscriptions.is_empty() {
+        return Ok(());
+    }
+
+    let server_ids: Vec<Uuid> = created
+        .iter()
+        .map(|notification| notification.server_id)
+        .collect();
+    let server_slugs: HashMap<Uuid, String> = servers::Entity::find()
+        .filter(servers::Column::Id.is_in(server_ids))
+        .all(database)
+        .await?
+        .into_iter()
+        .map(|server| (server.id, server.slug))
+        .collect();
+
+    for notification in created {
+        let payload = build_payload(
+            notification,
+            server_slugs.get(&notification.server_id),
+        );
+        let Ok(body) = serde_json::to_vec(&payload) else {
+            continue;
+        };
+        for subscription in subscriptions
+            .iter()
+            .filter(|item| item.user_id == notification.recipient_user_id)
+        {
+            send(config, database, subscription, body.clone()).await;
+        }
+    }
+
+    Ok(())
+}
+
+async fn send(
+    config: &PushConfig,
+    database: &DatabaseConnection,
+    subscription: &push_subscriptions::Model,
+    body: Vec<u8>,
+) {
+    let Some((public_key, auth)) =
+        decode_keys(&subscription.p256dh, &subscription.auth)
+    else {
+        return;
+    };
+    let Ok(endpoint) = subscription.endpoint.parse() else {
+        return;
+    };
+
+    let request = WebPushBuilder::new(endpoint, public_key, auth)
+        .with_valid_duration(PUSH_TTL)
+        .with_vapid(&config.key_pair, &config.subject)
+        .build(body)
+        .map_err(|error| error.to_string())
+        .and_then(|request| {
+            reqwest::Request::try_from(request)
+                .map_err(|error| error.to_string())
+        });
+    let request = match request {
+        Ok(request) => request,
+        Err(error) => {
+            tracing::warn!("failed to build push request: {error}");
+            return;
+        }
+    };
+
+    match config.client.execute(request).await {
+        Ok(response) if response.status().is_success() => {}
+        Ok(response)
+            if matches!(
+                response.status(),
+                StatusCode::NOT_FOUND | StatusCode::GONE
+            ) =>
+        {
+            let deleted =
+                push_subscriptions::Entity::delete_by_id(subscription.id)
+                    .exec(database)
+                    .await;
+            if let Err(error) = deleted {
+                tracing::warn!(
+                    "failed to remove expired push subscription: {error}"
+                );
+            }
+        }
+        Ok(response) => {
+            tracing::warn!("push service responded with {}", response.status());
+        }
+        Err(error) => {
+            tracing::warn!("failed to send push notification: {error}");
+        }
+    }
+}
+
+fn build_payload(
+    notification: &notifications::Model,
+    server_slug: Option<&String>,
+) -> PushPayload {
+    let path = match (server_slug, notification.channel_id) {
+        _ if is_server_exit(notification.kind) => "/".to_string(),
+        (Some(slug), Some(channel_id)) => format!("/s/{slug}/c/{channel_id}"),
+        (Some(slug), None) => format!("/s/{slug}"),
+        (None, _) => "/".to_string(),
+    };
+
+    PushPayload {
+        title: "Praxis",
+        body: notification_body(notification.kind),
+        path,
+        tag: notification.id.to_string(),
+    }
+}
+
+fn is_server_exit(kind: NotificationKind) -> bool {
+    matches!(
+        kind,
+        NotificationKind::MemberRemoved | NotificationKind::MemberBanned
+    )
+}
+
+fn notification_body(kind: NotificationKind) -> &'static str {
+    match kind {
+        NotificationKind::NewMessage => "New messages",
+        NotificationKind::NewProposal => "A new proposal needs your attention",
+        NotificationKind::MessageReply | NotificationKind::ForumReply => {
+            "Someone replied to you"
+        }
+        NotificationKind::ProposalVote => "Someone voted on your proposal",
+        NotificationKind::ProposalRatified => "A proposal was ratified",
+        NotificationKind::ProposalClosed => "A proposal was closed",
+        NotificationKind::ServerRoleGranted => "You were granted a new role",
+        NotificationKind::EventCreated => "A new event was scheduled",
+        _ => "You have a new notification",
+    }
+}
+
+fn validate_endpoint(endpoint: &str) -> AppResult<()> {
+    let is_valid = endpoint.len() <= MAX_ENDPOINT_LENGTH
+        && reqwest::Url::parse(endpoint).is_ok_and(|url| {
+            url.scheme() == "https" && url.host_str().is_some()
+        });
+
+    if is_valid {
+        Ok(())
+    } else {
+        Err(bad_request("Invalid push subscription endpoint."))
+    }
+}
+
+fn decode_keys(p256dh: &str, auth: &str) -> Option<(PublicKey, Auth)> {
+    let public_key = URL_SAFE_NO_PAD
+        .decode(p256dh)
+        .ok()
+        .and_then(|bytes| PublicKey::from_sec1_bytes(&bytes).ok())?;
+    let auth = URL_SAFE_NO_PAD
+        .decode(auth)
+        .ok()
+        .filter(|bytes| bytes.len() == AUTH_SECRET_LENGTH)?;
+
+    Some((public_key, Auth::clone_from_slice(&auth)))
+}
+
+fn bad_request(message: &str) -> ApiError {
+    ApiError::new(StatusCode::BAD_REQUEST, message)
+}
+
+fn internal_error(error: impl std::fmt::Display) -> ApiError {
+    tracing::error!("push request failed: {error}");
+    ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, "Internal server error.")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rejects_non_https_endpoints() {
+        assert!(validate_endpoint("http://push.example.com/abc").is_err());
+        assert!(validate_endpoint("not a url").is_err());
+        assert!(validate_endpoint("https://push.example.com/abc").is_ok());
+    }
+
+    #[test]
+    fn rejects_malformed_keys() {
+        assert!(decode_keys("bad", "bad").is_none());
+    }
+}

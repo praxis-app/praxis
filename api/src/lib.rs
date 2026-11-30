@@ -17,6 +17,7 @@ mod notifications;
 mod poll_actions;
 mod polls;
 mod pub_sub;
+mod push;
 mod search;
 mod servers;
 mod users;
@@ -37,6 +38,7 @@ pub async fn main() -> Result<(), Box<dyn Error + Send + Sync>> {
     let database = connect_database_from_env().await?;
     let jwt_secret = required_env("AUTH_TOKEN_SECRET")?;
     let livekit_config = calls::LiveKitConfig::from_env();
+    push::init_from_env();
     let cache_service = cache::CacheService::from_env()?;
     let pub_sub_service = pub_sub::PubSubService::new(cache_service.clone());
 
@@ -136,6 +138,7 @@ fn build_router_with_pub_sub(
             livekit_config.is_some(),
         ))
         .merge(moderation::router(database.clone(), jwt_secret.clone()))
+        .merge(push::router(database.clone(), jwt_secret.clone()))
         .merge(servers::router(
             database.clone(),
             jwt_secret.clone(),

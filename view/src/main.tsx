@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router-dom';
 import '@livekit/components-styles';
 import './locales/i18n.config';
+import { initPwa } from './lib/pwa.utils';
 import { appRouter } from './routes/app.router';
 import './styles/globals.css';
 
@@ -12,6 +13,8 @@ window.addEventListener('pageshow', (event) => {
     window.location.reload();
   }
 });
+
+initPwa();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

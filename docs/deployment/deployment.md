@@ -64,6 +64,14 @@ before deploying:
 scripts/build-frontend-artifact.sh
 ```
 
+## Removing the service worker
+
+If a bad service worker gets stuck in browsers, add `selfDestroying: true` to
+the `VitePWA` options in `vite.config.ts`, rebuild the frontend artifact, and
+deploy it as usual. The worker in that build unregisters itself and clears its
+caches the next time each browser opens the site. Remove the option and
+rebuild to restore the normal worker.
+
 Never run `docker compose down --volumes`; PostgreSQL, Redis, and uploads use
 named volumes.
 

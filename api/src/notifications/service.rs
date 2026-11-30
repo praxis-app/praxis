@@ -329,6 +329,7 @@ pub(crate) async fn publish_notifications(
     pub_sub_service: &PubSubService,
     created: &[notifications::Model],
 ) {
+    crate::push::send_notification_pushes(database, created);
     let shaped = super::responses::shape_notifications_for_recipients(
         database,
         created.to_vec(),

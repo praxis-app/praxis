@@ -29,7 +29,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 
-COPY tsconfig.json tsconfig.app.json tsconfig.node.json tsconfig.e2e.json ./
+COPY tsconfig.json tsconfig.app.json tsconfig.node.json tsconfig.sw.json tsconfig.e2e.json ./
 COPY vite.config.ts components.json ./
 COPY view ./view
 
@@ -60,7 +60,7 @@ COPY --from=frontend-builder /app/view/dist ./static
 FROM runtime AS frontend-verified
 
 # Copy needed config files
-COPY package.json package-lock.json tsconfig.json tsconfig.app.json tsconfig.node.json tsconfig.e2e.json ./
+COPY package.json package-lock.json tsconfig.json tsconfig.app.json tsconfig.node.json tsconfig.sw.json tsconfig.e2e.json ./
 COPY vite.config.ts components.json .dockerignore ./
 COPY view ./view
 COPY deploy/Dockerfile.frontend-artifact ./deploy/Dockerfile.frontend-artifact
