@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b tsconfig.app.json tsconfig.node.json && vite build",
+    "build": "tsc -b tsconfig.app.json tsconfig.node.json tsconfig.sw.json && vite build",
     "build:rust": "./scripts/build-linux-artifact.sh",
     "build:frontend": "./scripts/build-frontend-artifact.sh",
     "build:artifacts": "npm run build:rust && npm run build:frontend",
@@ -91,7 +91,12 @@
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.63.0",
     "vite": "^7.3.1",
-    "vitest": "^4.1.4"
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^4.1.4",
+    "workbox-build": "^7.4.1",
+    "workbox-precaching": "^7.4.1",
+    "workbox-routing": "^7.4.1",
+    "workbox-window": "^7.4.1"
   },
   "engines": {
     "node": "24.21.0"

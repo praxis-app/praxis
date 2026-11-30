@@ -5,7 +5,7 @@
     "useDefineForClassFields": true,
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "module": "ESNext",
-    "types": ["vite/client"],
+    "types": ["vite/client", "vite-plugin-pwa/client"],
     "skipLibCheck": true,
 
     /* Bundler mode */
@@ -28,5 +28,6 @@
       "@/*": ["./view/src/*"]
     }
   },
-  "include": ["view/src"]
+  "include": ["view/src"],
+  "exclude": ["view/src/sw.ts"]
 }

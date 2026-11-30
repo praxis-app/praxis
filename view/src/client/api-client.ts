@@ -54,6 +54,10 @@ import {
   type ThreadPageRes,
 } from '@/types/message.types';
 import { type CreatePollReq, type PollRes } from '@/types/poll.types';
+import {
+  type PushPublicKeyRes,
+  type PushSubscriptionReq,
+} from '@/types/push.types';
 import { type ActiveDecisionsRes } from '@/types/decision.types';
 import {
   type NotificationPayload,
@@ -1204,6 +1208,25 @@ class ApiClient {
       params: { ...params },
       signal,
     });
+  };
+
+  // -------------------------------------------------------------------------
+  // Push notifications
+  // -------------------------------------------------------------------------
+
+  getPushPublicKey = async () => {
+    const path = '/push/public-key';
+    return this.executeRequest<PushPublicKeyRes>('get', path);
+  };
+
+  createPushSubscription = async (data: PushSubscriptionReq) => {
+    const path = '/push/subscriptions';
+    return this.executeRequest<void>('post', path, { data });
+  };
+
+  deletePushSubscription = async (endpoint: string) => {
+    const path = '/push/subscriptions';
+    return this.executeRequest<void>('delete', path, { data: { endpoint } });
   };
 
   // -------------------------------------------------------------------------
