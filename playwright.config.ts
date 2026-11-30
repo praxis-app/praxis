@@ -33,8 +33,20 @@ export default defineConfig({
     {
       name: 'chromium',
       dependencies: ['setup'],
+      testIgnore: '**/pwa/**',
       use: {
         ...devices['Desktop Chrome'],
+        serviceWorkers: 'block',
+      },
+    },
+    {
+      name: 'pwa-chromium',
+      dependencies: ['setup'],
+      testMatch: '**/pwa/**/*.spec.ts',
+      use: {
+        ...devices['Desktop Chrome'],
+        channel: 'chromium',
+        serviceWorkers: 'allow',
       },
     },
   ],
