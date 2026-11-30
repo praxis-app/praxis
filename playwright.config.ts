@@ -6,6 +6,7 @@ const slowMo = Number.parseInt(process.env.PLAYWRIGHT_SLOW_MO ?? '0', 10);
 
 export default defineConfig({
   testDir: './e2e/specs',
+  globalSetup: './e2e/setup/global-setup.ts',
   fullyParallel: true,
   workers: 6,
   timeout: testTimeout(30_000),
@@ -23,16 +24,7 @@ export default defineConfig({
   },
   projects: [
     {
-      name: 'setup',
-      testDir: './e2e/setup',
-      testMatch: /.*\.setup\.ts/,
-      use: {
-        ...devices['Desktop Chrome'],
-      },
-    },
-    {
       name: 'chromium',
-      dependencies: ['setup'],
       use: {
         ...devices['Desktop Chrome'],
       },
