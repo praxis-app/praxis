@@ -24,6 +24,7 @@ use super::{
 use crate::{
     common::{pagination::PaginationCursor, ApiError, AppResult},
     pub_sub::{PubSubService, PubSubTopic},
+    push::NotificationPush,
     servers,
 };
 
@@ -329,12 +330,32 @@ pub(crate) async fn publish_notifications(
     pub_sub_service: &PubSubService,
     created: &[notifications::Model],
 ) {
-    crate::push::send_notification_pushes(database, created);
     let shaped = super::responses::shape_notifications_for_recipients(
         database,
         created.to_vec(),
     )
     .await;
+    let server_paths: Vec<Option<String>> = match &shaped {
+        Ok(shaped) => shaped
+            .iter()
+            .map(|shaped| {
+                super::responses::server_relative_path(&shaped.target)
+            })
+            .collect(),
+        Err(_) => vec![None; created.len()],
+    };
+    crate::push::send_notification_pushes(
+        database,
+        created
+            .iter()
+            .cloned()
+            .zip(server_paths)
+            .map(|(notification, server_path)| NotificationPush {
+                notification,
+                server_path,
+            })
+            .collect(),
+    );
     let Ok(shaped) = shaped else {
         tracing::warn!("failed to shape created notifications");
         return;

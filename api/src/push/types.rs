@@ -1,3 +1,4 @@
+use entity::notifications;
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Serialize)]
@@ -32,4 +33,9 @@ pub(super) struct PushPayload {
     pub(super) body: &'static str,
     pub(super) path: String,
     pub(super) tag: String,
+}
+
+pub(crate) struct NotificationPush {
+    pub(crate) notification: notifications::Model,
+    pub(crate) server_path: Option<String>,
 }

@@ -13,7 +13,7 @@ use web_push_native::{p256::PublicKey, Auth, WebPushBuilder};
 
 use super::{
     config::{push_config, PushConfig},
-    types::{CreateSubscriptionRequest, PushPayload},
+    types::{CreateSubscriptionRequest, NotificationPush, PushPayload},
 };
 use crate::common::{ApiError, AppResult};
 
@@ -80,19 +80,18 @@ pub(super) async fn delete_subscription(
 
 pub(crate) fn send_notification_pushes(
     database: &DatabaseConnection,
-    created: &[notifications::Model],
+    pushes: Vec<NotificationPush>,
 ) {
     let Some(config) = push_config() else {
         return;
     };
-    if created.is_empty() {
+    if pushes.is_empty() {
         return;
     }
 
     let database = database.clone();
-    let created = created.to_vec();
     tokio::spawn(async move {
-        if let Err(error) = deliver(config, &database, &created).await {
+        if let Err(error) = deliver(config, &database, &pushes).await {
             tracing::warn!("failed to send push notifications: {error}");
         }
     });
@@ -101,11 +100,11 @@ pub(crate) fn send_notification_pushes(
 async fn deliver(
     config: &PushConfig,
     database: &DatabaseConnection,
-    created: &[notifications::Model],
+    pushes: &[NotificationPush],
 ) -> Result<(), sea_orm::DbErr> {
-    let recipient_ids: Vec<Uuid> = created
+    let recipient_ids: Vec<Uuid> = pushes
         .iter()
-        .map(|notification| notification.recipient_user_id)
+        .map(|push| push.notification.recipient_user_id)
         .collect();
     let subscriptions = push_subscriptions::Entity::find()
         .filter(push_subscriptions::Column::UserId.is_in(recipient_ids))
@@ -115,9 +114,9 @@ async fn deliver(
         return Ok(());
     }
 
-    let server_ids: Vec<Uuid> = created
+    let server_ids: Vec<Uuid> = pushes
         .iter()
-        .map(|notification| notification.server_id)
+        .map(|push| push.notification.server_id)
         .collect();
     let server_slugs: HashMap<Uuid, String> = servers::Entity::find()
         .filter(servers::Column::Id.is_in(server_ids))
@@ -127,9 +126,11 @@ async fn deliver(
         .map(|server| (server.id, server.slug))
         .collect();
 
-    for notification in created {
+    for push in pushes {
+        let notification = &push.notification;
         let payload = build_payload(
             notification,
+            push.server_path.as_deref(),
             server_slugs.get(&notification.server_id),
         );
         let Ok(body) = serde_json::to_vec(&payload) else {
@@ -207,11 +208,12 @@ async fn send(
 
 fn build_payload(
     notification: &notifications::Model,
+    server_path: Option<&str>,
     server_slug: Option<&String>,
 ) -> PushPayload {
-    let path = match (server_slug, notification.channel_id) {
+    let path = match (server_slug, server_path) {
         _ if is_server_exit(notification.kind) => "/".to_string(),
-        (Some(slug), Some(channel_id)) => format!("/s/{slug}/c/{channel_id}"),
+        (Some(slug), Some(server_path)) => format!("/s/{slug}{server_path}"),
         (Some(slug), None) => format!("/s/{slug}"),
         (None, _) => "/".to_string(),
     };
@@ -220,7 +222,11 @@ fn build_payload(
         title: "Praxis",
         body: notification_body(notification.kind),
         path,
-        tag: notification.id.to_string(),
+        tag: format!(
+            "{}-{}",
+            notification.id,
+            notification.created_at.timestamp_micros()
+        ),
     }
 }
 
@@ -291,6 +297,41 @@ mod tests {
         assert!(validate_endpoint("http://push.example.com/abc").is_err());
         assert!(validate_endpoint("not a url").is_err());
         assert!(validate_endpoint("https://push.example.com/abc").is_ok());
+    }
+
+    fn new_message(
+        id: Uuid,
+        created_at: chrono::DateTime<Utc>,
+    ) -> notifications::Model {
+        notifications::Model {
+            id,
+            recipient_user_id: Uuid::new_v4(),
+            actor_user_id: Some(Uuid::new_v4()),
+            server_id: Uuid::new_v4(),
+            channel_id: Some(Uuid::new_v4()),
+            kind: NotificationKind::NewMessage,
+            message_id: Some(Uuid::new_v4()),
+            poll_id: None,
+            server_role_id: None,
+            event_id: None,
+            moderation_action_id: None,
+            vote_type: None,
+            unread_count: Some(1),
+            read_at: None,
+            created_at: created_at.fixed_offset(),
+        }
+    }
+
+    #[test]
+    fn upserted_notification_gets_a_new_tag_each_time() {
+        let id = Uuid::new_v4();
+        let first_at = Utc::now();
+        let second_at = first_at + chrono::Duration::seconds(5);
+
+        let first = build_payload(&new_message(id, first_at), None, None);
+        let second = build_payload(&new_message(id, second_at), None, None);
+
+        assert_ne!(first.tag, second.tag);
     }
 
     #[test]
