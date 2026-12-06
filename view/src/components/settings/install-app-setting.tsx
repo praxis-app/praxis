@@ -24,7 +24,7 @@ export const InstallAppSetting = () => {
         </p>
       </div>
       {canPromptInstall && (
-        <Button variant="outline" onClick={promptInstall}>
+        <Button type="button" variant="outline" onClick={promptInstall}>
           {t('actions.install')}
         </Button>
       )}

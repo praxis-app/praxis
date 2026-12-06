@@ -1,8 +1,6 @@
 import { api } from '@/client/api-client';
 import { TopNav } from '@/components/nav/top-nav';
-import { InstallAppSetting } from '@/components/settings/install-app-setting';
 import { NotificationSettingsForm } from '@/components/settings/notification-settings-form';
-import { PushNotificationSetting } from '@/components/settings/push-notification-setting';
 import { UserSettingsSection } from '@/components/settings/user-settings-section';
 import { Container } from '@/components/ui/container';
 import { UserProfileForm } from '@/components/users/user-profile-form';
@@ -74,8 +72,6 @@ export const UserSettings = () => {
           title={t('navigation.labels.notifications')}
           description={t('settings.descriptions.notificationSection')}
         >
-          <InstallAppSetting />
-          <PushNotificationSetting />
           {userConfigError && <p>{t('errors.somethingWentWrong')}</p>}
           {!userConfigError && !isUserConfigPending && (
             <NotificationSettingsForm userConfig={userConfigData.userConfig} />
