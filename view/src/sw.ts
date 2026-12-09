@@ -35,6 +35,9 @@ self.addEventListener('notificationclick', (event) => {
       self.clients,
       event.notification.data?.path,
       self.location.origin,
+    ).then(
+      (result) => console.debug('[push] notificationclick', result),
+      (error) => console.error('[push] notificationclick failed', error),
     ),
   );
 });

@@ -110,10 +110,20 @@ describe('openNotificationTarget', () => {
   it('should open a new window when no window shows the target', async () => {
     const clients = createClients([`${ORIGIN}/explore`]);
 
-    await openNotificationTarget(clients, '/s/demo/c/123', ORIGIN);
+    const result = await openNotificationTarget(
+      clients,
+      '/s/demo/c/123',
+      ORIGIN,
+    );
 
     expect(clients.openWindow).toHaveBeenCalledWith(`${ORIGIN}/s/demo/c/123`);
     expect(clients.windows[0].focus).not.toHaveBeenCalled();
+    expect(result).toEqual({
+      url: `${ORIGIN}/s/demo/c/123`,
+      windowUrls: [`${ORIGIN}/explore`],
+      action: 'opened',
+      openWindowFailed: true,
+    });
   });
 
   it('should include uncontrolled windows when looking for the target', async () => {

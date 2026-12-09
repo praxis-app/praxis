@@ -74,20 +74,31 @@ export const toSafeNotificationUrl = (path: unknown, origin: string) => {
   }
 };
 
+interface NotificationTargetResult {
+  url: string;
+  windowUrls: string[];
+  action: 'focused' | 'opened';
+  openWindowFailed?: boolean;
+}
+
 export const openNotificationTarget = async (
   clients: NotificationClients,
   path: unknown,
   origin: string,
-) => {
+): Promise<NotificationTargetResult> => {
   const url = toSafeNotificationUrl(path, origin);
   const windows = await clients.matchAll({
     type: 'window',
     includeUncontrolled: true,
   });
+  const windowUrls = windows.map((client) => client.url);
+
   const existing = windows.find((client) => client.url === url);
   if (existing) {
     await existing.focus();
-    return;
+    return { url, windowUrls, action: 'focused' };
   }
-  await clients.openWindow(url);
+
+  const opened = await clients.openWindow(url);
+  return { url, windowUrls, action: 'opened', openWindowFailed: !opened };
 };
