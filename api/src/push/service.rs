@@ -4,6 +4,7 @@ use chrono::Utc;
 use entity::{
     enums::NotificationKind, notifications, push_subscriptions, servers,
 };
+use reqwest::Url;
 use sea_orm::{
     prelude::Uuid, sea_query::OnConflict, ActiveValue::Set, ColumnTrait,
     DatabaseConnection, EntityTrait, QueryFilter,
@@ -20,6 +21,10 @@ use crate::common::{ApiError, AppResult};
 const MAX_ENDPOINT_LENGTH: usize = 2048;
 const AUTH_SECRET_LENGTH: usize = 16;
 const PUSH_TTL: Duration = Duration::from_secs(24 * 60 * 60);
+const PUSH_SERVICE_HOSTS: &[&str] =
+    &["fcm.googleapis.com", "updates.push.services.mozilla.com"];
+const PUSH_SERVICE_HOST_SUFFIXES: &[&str] =
+    &[".push.apple.com", ".notify.windows.com"];
 
 pub(super) fn public_key() -> Option<String> {
     push_config().map(|config| config.public_key.clone())
@@ -158,6 +163,13 @@ async fn send(
     else {
         return;
     };
+    if !is_push_service_endpoint(&subscription.endpoint) {
+        tracing::warn!(
+            "skipped push subscription {} with an unsupported endpoint",
+            subscription.id
+        );
+        return;
+    }
     let Ok(endpoint) = subscription.endpoint.parse() else {
         return;
     };
@@ -254,16 +266,29 @@ fn notification_body(kind: NotificationKind) -> &'static str {
 }
 
 fn validate_endpoint(endpoint: &str) -> AppResult<()> {
-    let is_valid = endpoint.len() <= MAX_ENDPOINT_LENGTH
-        && reqwest::Url::parse(endpoint).is_ok_and(|url| {
-            url.scheme() == "https" && url.host_str().is_some()
-        });
-
-    if is_valid {
+    if is_push_service_endpoint(endpoint) {
         Ok(())
     } else {
         Err(bad_request("Invalid push subscription endpoint."))
     }
+}
+
+fn is_push_service_endpoint(endpoint: &str) -> bool {
+    endpoint.len() <= MAX_ENDPOINT_LENGTH
+        && Url::parse(endpoint).is_ok_and(|url| {
+            url.scheme() == "https"
+                && url.port().is_none()
+                && url.username().is_empty()
+                && url.password().is_none()
+                && url.domain().is_some_and(is_push_service_host)
+        })
+}
+
+fn is_push_service_host(host: &str) -> bool {
+    PUSH_SERVICE_HOSTS.contains(&host)
+        || PUSH_SERVICE_HOST_SUFFIXES
+            .iter()
+            .any(|suffix| host.ends_with(suffix))
 }
 
 fn decode_keys(p256dh: &str, auth: &str) -> Option<(PublicKey, Auth)> {
@@ -294,9 +319,38 @@ mod tests {
 
     #[test]
     fn rejects_non_https_endpoints() {
-        assert!(validate_endpoint("http://push.example.com/abc").is_err());
+        assert!(validate_endpoint("http://fcm.googleapis.com/fcm/send/abc")
+            .is_err());
         assert!(validate_endpoint("not a url").is_err());
-        assert!(validate_endpoint("https://push.example.com/abc").is_ok());
+    }
+
+    #[test]
+    fn accepts_known_push_service_endpoints() {
+        for endpoint in [
+            "https://fcm.googleapis.com/fcm/send/abc",
+            "https://updates.push.services.mozilla.com/wpush/v2/abc",
+            "https://web.push.apple.com/abc",
+            "https://wns2-par02p.notify.windows.com/w/?token=abc",
+            "https://fcm.googleapis.com:443/fcm/send/abc",
+        ] {
+            assert!(validate_endpoint(endpoint).is_ok(), "{endpoint}");
+        }
+    }
+
+    #[test]
+    fn rejects_endpoints_outside_known_push_services() {
+        for endpoint in [
+            "https://push.example.com/abc",
+            "https://127.0.0.1/abc",
+            "https://[::1]/abc",
+            "https://localhost/abc",
+            "https://fcm.googleapis.com.example.com/abc",
+            "https://evilpush.apple.com/abc",
+            "https://fcm.googleapis.com:8443/fcm/send/abc",
+            "https://user:pass@fcm.googleapis.com/fcm/send/abc",
+        ] {
+            assert!(validate_endpoint(endpoint).is_err(), "{endpoint}");
+        }
     }
 
     fn new_message(

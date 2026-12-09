@@ -6,7 +6,7 @@ use serde_json::{json, Value};
 use crate::support::{json_body, TestApp};
 
 const SUBSCRIPTIONS_PATH: &str = "/api/push/subscriptions";
-const ENDPOINT: &str = "https://push.example.com/send/device-1";
+const ENDPOINT: &str = "https://fcm.googleapis.com/fcm/send/device-1";
 const P256DH: &str =
     "BLn9b-VR0ca83knDNZ32dCHGyjJp-1riX9ZTN40MqV8K_LpQmLqxC_DoHvqvFXO_nGdAB4W9dogZb_sM-uV4JbY";
 const AUTH: &str = "_ordMnz7uTCmrpBTeUV4Bw";
@@ -38,7 +38,7 @@ async fn invalid_subscriptions_are_rejected() {
     let insecure_response = app
         .post_json_with_bearer(
             SUBSCRIPTIONS_PATH,
-            &subscription("http://push.example.com/send/device-1"),
+            &subscription("http://fcm.googleapis.com/fcm/send/device-1"),
             &token,
         )
         .await;
@@ -55,6 +55,32 @@ async fn invalid_subscriptions_are_rejected() {
         )
         .await;
     assert_eq!(bad_keys_response.status(), StatusCode::BAD_REQUEST);
+
+    assert!(stored_subscriptions(&app).await.is_empty());
+}
+
+#[tokio::test]
+async fn endpoints_outside_known_push_services_are_rejected() {
+    let app = TestApp::new().await;
+    let token = signup(&app, "person@example.com").await;
+
+    for endpoint in [
+        "https://127.0.0.1/send/device-1",
+        "https://localhost/send/device-1",
+        "https://10.0.0.5/send/device-1",
+        "https://internal.example.com/send/device-1",
+        "https://fcm.googleapis.com.example.com/send/device-1",
+        "https://fcm.googleapis.com:8443/fcm/send/device-1",
+    ] {
+        let response = app
+            .post_json_with_bearer(
+                SUBSCRIPTIONS_PATH,
+                &subscription(endpoint),
+                &token,
+            )
+            .await;
+        assert_eq!(response.status(), StatusCode::BAD_REQUEST, "{endpoint}");
+    }
 
     assert!(stored_subscriptions(&app).await.is_empty());
 }
