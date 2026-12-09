@@ -273,7 +273,12 @@ async fn send(
             tracing::warn!("push service responded with {}", response.status());
         }
         Err(error) => {
-            tracing::warn!("failed to send push notification: {error}");
+            // Restore the URL temporarily if push testing needs the endpoint
+            let error = error.without_url();
+            tracing::warn!(
+                "failed to send push notification to subscription {}: {error}",
+                subscription.id
+            );
         }
     }
 }
