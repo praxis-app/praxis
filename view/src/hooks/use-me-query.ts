@@ -1,6 +1,7 @@
 import { api } from '@/client/api-client';
 import { LocalStorageKeys } from '@/constants/shared.constants';
 import { isUnauthorizedError } from '@/lib/auth-error.utils';
+import { revokeLocalPush } from '@/lib/pwa.utils';
 import { useAppStore } from '@/store/app.store';
 import { useAuthStore } from '@/store/auth.store';
 import { type CurrentUser } from '@/types/user.types';
@@ -67,6 +68,7 @@ export const useMeQuery = (options?: UseMeQueryOptions) => {
           localStorage.removeItem(LocalStorageKeys.AccessToken);
           setAccessToken(null);
           setIsLoggedIn(false);
+          await revokeLocalPush().catch(() => undefined);
         }
         throw error;
       } finally {

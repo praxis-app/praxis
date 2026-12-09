@@ -65,11 +65,15 @@ const decodeBase64Url = (value: string) => {
   return Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
 };
 
-const getPushSubscription = async () => {
+const getPushRegistration = async () => {
   if (!isPushSupported()) {
     return null;
   }
-  const registration = await navigator.serviceWorker.getRegistration();
+  return (await navigator.serviceWorker.getRegistration()) ?? null;
+};
+
+const getPushSubscription = async () => {
+  const registration = await getPushRegistration();
   return (await registration?.pushManager.getSubscription()) ?? null;
 };
 
@@ -108,6 +112,20 @@ export const disablePush = async () => {
   if (!subscription) {
     return;
   }
-  await api.deletePushSubscription(subscription.endpoint);
-  await subscription.unsubscribe();
+  try {
+    await api.deletePushSubscription(subscription.endpoint);
+  } finally {
+    await revokeLocalPush();
+  }
+};
+
+export const revokeLocalPush = async () => {
+  const registration = await getPushRegistration();
+  if (!registration) {
+    return;
+  }
+  const subscription = await registration.pushManager.getSubscription();
+  await subscription?.unsubscribe();
+  const notifications = await registration.getNotifications();
+  notifications.forEach((notification) => notification.close());
 };
