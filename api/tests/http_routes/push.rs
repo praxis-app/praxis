@@ -10,6 +10,7 @@ const ENDPOINT: &str = "https://fcm.googleapis.com/fcm/send/device-1";
 const P256DH: &str =
     "BLn9b-VR0ca83knDNZ32dCHGyjJp-1riX9ZTN40MqV8K_LpQmLqxC_DoHvqvFXO_nGdAB4W9dogZb_sM-uV4JbY";
 const AUTH: &str = "_ordMnz7uTCmrpBTeUV4Bw";
+const OTHER_AUTH: &str = "AAAAAAAAAAAAAAAAAAAAAA";
 
 #[tokio::test]
 async fn subscription_routes_require_authentication() {
@@ -143,6 +144,42 @@ async fn registering_an_existing_endpoint_moves_it_to_the_new_user() {
     assert_eq!(
         subscriptions[0].user_id.to_string(),
         current_user_id(&app, &second_token).await
+    );
+}
+
+#[tokio::test]
+async fn registering_another_users_endpoint_with_different_keys_is_rejected() {
+    let app = TestApp::new().await;
+    let owner_token = signup(&app, "owner@example.com").await;
+    let other_token = signup(&app, "other@example.com").await;
+
+    let create_response = app
+        .post_json_with_bearer(
+            SUBSCRIPTIONS_PATH,
+            &subscription(ENDPOINT),
+            &owner_token,
+        )
+        .await;
+    assert_eq!(create_response.status(), StatusCode::NO_CONTENT);
+
+    let takeover_response = app
+        .post_json_with_bearer(
+            SUBSCRIPTIONS_PATH,
+            &json!({
+                "endpoint": ENDPOINT,
+                "keys": { "p256dh": P256DH, "auth": OTHER_AUTH },
+            }),
+            &other_token,
+        )
+        .await;
+    assert_eq!(takeover_response.status(), StatusCode::CONFLICT);
+
+    let subscriptions = stored_subscriptions(&app).await;
+    assert_eq!(subscriptions.len(), 1);
+    assert_eq!(subscriptions[0].auth, AUTH);
+    assert_eq!(
+        subscriptions[0].user_id.to_string(),
+        current_user_id(&app, &owner_token).await
     );
 }
 

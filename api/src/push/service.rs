@@ -6,8 +6,10 @@ use entity::{
 };
 use reqwest::Url;
 use sea_orm::{
-    prelude::Uuid, sea_query::OnConflict, ActiveValue::Set, ColumnTrait,
-    DatabaseConnection, EntityTrait, QueryFilter,
+    prelude::Uuid,
+    sea_query::{Expr, OnConflict},
+    ActiveValue::Set,
+    ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter,
 };
 use std::{collections::HashMap, future::Future, time::Duration};
 use tokio::{sync::Semaphore, task::JoinSet};
@@ -55,7 +57,7 @@ pub(super) async fn upsert_subscription(
         updated_at: Set(now),
     };
 
-    push_subscriptions::Entity::insert(subscription)
+    let rows_written = push_subscriptions::Entity::insert(subscription)
         .on_conflict(
             OnConflict::column(push_subscriptions::Column::Endpoint)
                 .update_columns([
@@ -64,11 +66,23 @@ pub(super) async fn upsert_subscription(
                     push_subscriptions::Column::Auth,
                     push_subscriptions::Column::UpdatedAt,
                 ])
+                .action_and_where(Expr::cust(
+                    "push_subscriptions.user_id = excluded.user_id \
+                     OR (push_subscriptions.p256dh = excluded.p256dh \
+                     AND push_subscriptions.auth = excluded.auth)",
+                ))
                 .to_owned(),
         )
-        .exec(database)
+        .exec_without_returning(database)
         .await
         .map_err(internal_error)?;
+
+    if rows_written == 0 {
+        return Err(ApiError::new(
+            StatusCode::CONFLICT,
+            "Push subscription is registered to another account.",
+        ));
+    }
 
     Ok(())
 }

@@ -43,6 +43,12 @@ pub(super) fn push_config() -> Option<&'static PushConfig> {
 
 impl PushConfig {
     fn new(private_key: &str, subject: String) -> Result<Self, String> {
+        if !is_valid_subject(&subject) {
+            return Err(
+                "invalid VAPID_SUBJECT: expected mailto:<email> or an https:// URL"
+                    .to_string(),
+            );
+        }
         let raw = URL_SAFE_NO_PAD
             .decode(private_key.trim())
             .map_err(|error| format!("invalid VAPID_PRIVATE_KEY: {error}"))?;
@@ -67,6 +73,16 @@ impl PushConfig {
     }
 }
 
+fn is_valid_subject(subject: &str) -> bool {
+    if let Some(address) = subject.strip_prefix("mailto:") {
+        return address.split_once('@').is_some_and(|(local, domain)| {
+            !local.is_empty() && !domain.is_empty()
+        });
+    }
+    reqwest::Url::parse(subject)
+        .is_ok_and(|url| url.scheme() == "https" && url.host_str().is_some())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -84,6 +100,36 @@ mod tests {
 
         assert_eq!(public_key.len(), 65);
         assert_eq!(public_key[0], 0x04);
+    }
+
+    const PRIVATE_KEY: &str = "RS0WdYWWo1HajXg3NZR1olzCf31i-ZBGDkFyCs7j1jw";
+
+    #[test]
+    fn accepts_mailto_and_https_subjects() {
+        for subject in
+            ["mailto:admin@example.org", "https://praxis.example.org"]
+        {
+            assert!(
+                PushConfig::new(PRIVATE_KEY, subject.to_string()).is_ok(),
+                "{subject}"
+            );
+        }
+    }
+
+    #[test]
+    fn rejects_invalid_subjects() {
+        for subject in [
+            "admin@example.org",
+            "mailto:",
+            "mailto:admin",
+            "http://praxis.example.org",
+            "https://",
+        ] {
+            assert!(
+                PushConfig::new(PRIVATE_KEY, subject.to_string()).is_err(),
+                "{subject}"
+            );
+        }
     }
 
     #[test]
