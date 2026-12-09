@@ -9,7 +9,8 @@ use sea_orm::{
     prelude::Uuid, sea_query::OnConflict, ActiveValue::Set, ColumnTrait,
     DatabaseConnection, EntityTrait, QueryFilter,
 };
-use std::{collections::HashMap, time::Duration};
+use std::{collections::HashMap, future::Future, time::Duration};
+use tokio::{sync::Semaphore, task::JoinSet};
 use web_push_native::{p256::PublicKey, Auth, WebPushBuilder};
 
 use super::{
@@ -21,10 +22,14 @@ use crate::common::{ApiError, AppResult};
 const MAX_ENDPOINT_LENGTH: usize = 2048;
 const AUTH_SECRET_LENGTH: usize = 16;
 const PUSH_TTL: Duration = Duration::from_secs(24 * 60 * 60);
+const MAX_CONCURRENT_DELIVERIES: usize = 16;
 const PUSH_SERVICE_HOSTS: &[&str] =
     &["fcm.googleapis.com", "updates.push.services.mozilla.com"];
 const PUSH_SERVICE_HOST_SUFFIXES: &[&str] =
     &[".push.apple.com", ".notify.windows.com"];
+
+static DELIVERY_PERMITS: Semaphore =
+    Semaphore::const_new(MAX_CONCURRENT_DELIVERIES);
 
 pub(super) fn public_key() -> Option<String> {
     push_config().map(|config| config.public_key.clone())
@@ -103,7 +108,7 @@ pub(crate) fn send_notification_pushes(
 }
 
 async fn deliver(
-    config: &PushConfig,
+    config: &'static PushConfig,
     database: &DatabaseConnection,
     pushes: &[NotificationPush],
 ) -> Result<(), sea_orm::DbErr> {
@@ -118,6 +123,16 @@ async fn deliver(
     if subscriptions.is_empty() {
         return Ok(());
     }
+    let mut subscriptions_by_user: HashMap<
+        Uuid,
+        Vec<push_subscriptions::Model>,
+    > = HashMap::new();
+    for subscription in subscriptions {
+        subscriptions_by_user
+            .entry(subscription.user_id)
+            .or_default()
+            .push(subscription);
+    }
 
     let server_ids: Vec<Uuid> = pushes
         .iter()
@@ -131,8 +146,14 @@ async fn deliver(
         .map(|server| (server.id, server.slug))
         .collect();
 
+    let mut deliveries = Vec::new();
     for push in pushes {
         let notification = &push.notification;
+        let Some(recipient_subscriptions) =
+            subscriptions_by_user.get(&notification.recipient_user_id)
+        else {
+            continue;
+        };
         let payload = build_payload(
             notification,
             push.server_path.as_deref(),
@@ -141,15 +162,40 @@ async fn deliver(
         let Ok(body) = serde_json::to_vec(&payload) else {
             continue;
         };
-        for subscription in subscriptions
-            .iter()
-            .filter(|item| item.user_id == notification.recipient_user_id)
-        {
-            send(config, database, subscription, body.clone()).await;
+        for subscription in recipient_subscriptions {
+            deliveries.push((subscription.clone(), body.clone()));
         }
     }
 
+    let database = database.clone();
+    send_all(deliveries, move |subscription, body| {
+        let database = database.clone();
+        async move { send(config, &database, &subscription, body).await }
+    })
+    .await;
+
     Ok(())
+}
+
+async fn send_all<F, Fut>(
+    deliveries: Vec<(push_subscriptions::Model, Vec<u8>)>,
+    send: F,
+) where
+    F: Fn(push_subscriptions::Model, Vec<u8>) -> Fut,
+    Fut: Future<Output = ()> + Send + 'static,
+{
+    let mut tasks = JoinSet::new();
+    for (subscription, body) in deliveries {
+        let Ok(permit) = DELIVERY_PERMITS.acquire().await else {
+            break;
+        };
+        let delivery = send(subscription, body);
+        tasks.spawn(async move {
+            delivery.await;
+            drop(permit);
+        });
+    }
+    while tasks.join_next().await.is_some() {}
 }
 
 async fn send(
@@ -316,6 +362,8 @@ fn internal_error(error: impl std::fmt::Display) -> ApiError {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::Arc;
+    use tokio::sync::Notify;
 
     #[test]
     fn rejects_non_https_endpoints() {
@@ -386,6 +434,53 @@ mod tests {
         let second = build_payload(&new_message(id, second_at), None, None);
 
         assert_ne!(first.tag, second.tag);
+    }
+
+    fn subscription_for(user_id: Uuid) -> push_subscriptions::Model {
+        let now = Utc::now().fixed_offset();
+        push_subscriptions::Model {
+            id: Uuid::new_v4(),
+            user_id,
+            endpoint: "https://fcm.googleapis.com/fcm/send/device".to_owned(),
+            p256dh: String::new(),
+            auth: String::new(),
+            created_at: now,
+            updated_at: now,
+        }
+    }
+
+    #[tokio::test]
+    async fn slow_endpoint_does_not_block_other_recipients() {
+        let slow = subscription_for(Uuid::new_v4());
+        let fast = subscription_for(Uuid::new_v4());
+        let slow_id = slow.id;
+        let fast_sent = Arc::new(Notify::new());
+
+        let sender = {
+            let fast_sent = fast_sent.clone();
+            move |subscription: push_subscriptions::Model, _body: Vec<u8>| {
+                let fast_sent = fast_sent.clone();
+                async move {
+                    if subscription.id == slow_id {
+                        fast_sent.notified().await;
+                    } else {
+                        fast_sent.notify_one();
+                    }
+                }
+            }
+        };
+        let deliveries = vec![(slow, Vec::new()), (fast, Vec::new())];
+
+        let finished = tokio::time::timeout(
+            Duration::from_secs(1),
+            send_all(deliveries, sender),
+        )
+        .await;
+
+        assert!(
+            finished.is_ok(),
+            "the fast recipient waited on the slow one"
+        );
     }
 
     #[test]
