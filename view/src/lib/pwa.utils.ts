@@ -1,6 +1,10 @@
 import { api } from '@/client/api-client';
+import { LocalStorageKeys } from '@/constants/shared.constants';
+import { useAuthStore } from '@/store/auth.store';
 import { registerSW } from 'virtual:pwa-register';
 import { whenInterruptible } from './interruption-guard.utils';
+import { queryClient } from './query-client';
+import { t } from './shared.utils';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -123,60 +127,130 @@ const getPushRegistration = async () => {
   return (await navigator.serviceWorker.getRegistration()) ?? null;
 };
 
-const getPushSubscription = async () => {
-  const registration = await getPushRegistration();
-  return (await registration?.pushManager.getSubscription()) ?? null;
+const subscriptionData = (subscription: PushSubscription) => {
+  const { endpoint, keys } = subscription.toJSON();
+  if (!endpoint || !keys?.p256dh || !keys.auth) {
+    return null;
+  }
+  return { endpoint, keys: { p256dh: keys.p256dh, auth: keys.auth } };
 };
 
-export const hasPushSubscription = async () =>
-  Notification.permission === 'granted' && !!(await getPushSubscription());
+const ownsSubscription = async (
+  subscription: PushSubscription,
+  token?: string,
+) => {
+  const data = subscriptionData(subscription);
+  return (
+    !!data && (await api.getPushSubscriptionStatus(data, token)).subscribed
+  );
+};
+
+export const hasPushSubscription = async () => {
+  if (Notification.permission !== 'granted') return false;
+  const registration = await getPushRegistration();
+  const subscription = await registration?.pushManager.getSubscription();
+  return !!subscription && ownsSubscription(subscription);
+};
+
+const withPushLock = <T>(operation: () => Promise<T>) =>
+  navigator.locks
+    ? navigator.locks.request('praxis-push', operation)
+    : operation();
 
 export const enablePush = async (publicKey: string) => {
+  const token = useAuthStore.getState().accessToken;
   const permission = await Notification.requestPermission();
   if (permission !== 'granted') {
     return false;
   }
 
   const registration = await navigator.serviceWorker.ready;
-  const subscription =
-    (await registration.pushManager.getSubscription()) ??
-    (await registration.pushManager.subscribe({
-      userVisibleOnly: true,
-      applicationServerKey: decodeBase64Url(publicKey),
-    }));
+  return withPushLock(async () => {
+    if (
+      !token ||
+      token !== localStorage.getItem(LocalStorageKeys.AccessToken)
+    ) {
+      return false;
+    }
+    const subscription =
+      (await registration.pushManager.getSubscription()) ??
+      (await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: decodeBase64Url(publicKey),
+      }));
 
-  const { endpoint, keys } = subscription.toJSON();
-  if (!endpoint || !keys?.p256dh || !keys.auth) {
-    await subscription.unsubscribe();
-    return false;
-  }
+    const data = subscriptionData(subscription);
+    if (!data) {
+      await subscription.unsubscribe();
+      return false;
+    }
 
-  await api.createPushSubscription({
-    endpoint,
-    keys: { p256dh: keys.p256dh, auth: keys.auth },
+    if (token !== localStorage.getItem(LocalStorageKeys.AccessToken)) {
+      return false;
+    }
+    await api.createPushSubscription(data);
+    return true;
   });
-  return true;
 };
 
-export const disablePush = async () => {
-  const subscription = await getPushSubscription();
-  if (!subscription) {
+const closeNotifications = async (registration: ServiceWorkerRegistration) => {
+  if (Notification.permission !== 'granted' || !registration.getNotifications)
     return;
-  }
-  try {
-    await api.deletePushSubscription(subscription.endpoint);
-  } finally {
-    await revokeLocalPush();
-  }
-};
-
-export const revokeLocalPush = async () => {
-  const registration = await getPushRegistration();
-  if (!registration) {
-    return;
-  }
-  const subscription = await registration.pushManager.getSubscription();
-  await subscription?.unsubscribe();
   const notifications = await registration.getNotifications();
   notifications.forEach((notification) => notification.close());
 };
+
+const retirePush = async ({
+  nextToken,
+  localOnly = false,
+}: { nextToken?: string; localOnly?: boolean } = {}) => {
+  const registration = await getPushRegistration();
+  if (!registration) return;
+  const subscription = await registration.pushManager.getSubscription();
+  if (
+    subscription &&
+    nextToken &&
+    (await ownsSubscription(subscription, nextToken).catch(() => false))
+  ) {
+    return;
+  }
+
+  const deleteFromServer = async () => {
+    if (!subscription || localOnly) return;
+    if (nextToken && !localStorage.getItem(LocalStorageKeys.AccessToken))
+      return;
+    await api.deletePushSubscription(subscription.endpoint);
+  };
+
+  const [removed, closed, deleted] = await Promise.allSettled([
+    subscription?.unsubscribe(),
+    closeNotifications(registration),
+    deleteFromServer(),
+  ]);
+  if (removed.status === 'rejected') throw removed.reason;
+  if (closed.status === 'rejected') throw closed.reason;
+  if (!nextToken && deleted.status === 'rejected') throw deleted.reason;
+  if (
+    removed.value === false &&
+    (await registration.pushManager.getSubscription())
+  ) {
+    throw new Error(t('auth.errors.pushCleanup'));
+  }
+};
+
+export const disablePush = () => withPushLock(() => retirePush());
+
+export const revokeLocalPush = () =>
+  withPushLock(() => retirePush({ localOnly: true }));
+
+export const storeSessionToken = (token: string) =>
+  withPushLock(async () => {
+    try {
+      await retirePush({ nextToken: token });
+    } catch {
+      throw new Error(t('auth.errors.pushCleanup'));
+    }
+    const previous = localStorage.getItem(LocalStorageKeys.AccessToken);
+    localStorage.setItem(LocalStorageKeys.AccessToken, token);
+    if (previous && previous !== token) queryClient.clear();
+  });

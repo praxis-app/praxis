@@ -5,6 +5,10 @@ export const ENDPOINT = 'https://fcm.googleapis.com/fcm/send/device-1';
 export const installFakePush = () => {
   const subscription = {
     endpoint: ENDPOINT,
+    toJSON: () => ({
+      endpoint: ENDPOINT,
+      keys: { p256dh: 'public', auth: 'auth' },
+    }),
     unsubscribe: vi.fn().mockResolvedValue(true),
   };
   const notification = { close: vi.fn() };

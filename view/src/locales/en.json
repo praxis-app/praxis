@@ -248,6 +248,7 @@
       "confirmLogOut": "Use this dialog to log out of your account."
     },
     "errors": {
+      "pushCleanup": "Could not disconnect notifications for the previous account. Please try again.",
       "invalidEmail": "Email is invalid.",
       "longEmail": "Email cannot exceed 254 characters",
       "longName": "Username cannot exceed 15 characters",

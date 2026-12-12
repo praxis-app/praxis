@@ -5,7 +5,8 @@ use std::sync::Arc;
 use super::{
     service,
     types::{
-        CreateSubscriptionRequest, DeleteSubscriptionRequest, PublicKeyResponse,
+        CreateSubscriptionRequest, DeleteSubscriptionRequest,
+        PublicKeyResponse, SubscriptionStatus,
     },
 };
 use crate::{
@@ -50,6 +51,16 @@ pub(super) async fn create_subscription(
 ) -> AppResult<StatusCode> {
     service::upsert_subscription(&state.database, user_id, request).await?;
     Ok(StatusCode::NO_CONTENT)
+}
+
+pub(super) async fn subscription_status(
+    State(state): State<PushState>,
+    AuthenticatedUser(user_id): AuthenticatedUser,
+    Json(request): Json<CreateSubscriptionRequest>,
+) -> AppResult<Json<SubscriptionStatus>> {
+    let subscribed =
+        service::owns_subscription(&state.database, user_id, request).await?;
+    Ok(Json(SubscriptionStatus { subscribed }))
 }
 
 pub(super) async fn delete_subscription(

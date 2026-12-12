@@ -116,6 +116,8 @@ import axios, {
   type Method,
 } from 'axios';
 
+const PUSH_REQUEST_TIMEOUT_MS = 5000;
+
 class ApiClient {
   private axiosInstance: AxiosInstance;
 
@@ -1219,14 +1221,34 @@ class ApiClient {
     return this.executeRequest<PushPublicKeyRes>('get', path);
   };
 
+  getPushSubscriptionStatus = (
+    data: PushSubscriptionReq,
+    accessToken?: string,
+  ) =>
+    this.executeRequest<{ subscribed: boolean }>(
+      'post',
+      '/push/subscriptions/status',
+      {
+        data,
+        accessToken,
+        signal: AbortSignal.timeout(PUSH_REQUEST_TIMEOUT_MS),
+      },
+    );
+
   createPushSubscription = async (data: PushSubscriptionReq) => {
     const path = '/push/subscriptions';
-    return this.executeRequest<void>('post', path, { data });
+    return this.executeRequest<void>('post', path, {
+      data,
+      signal: AbortSignal.timeout(PUSH_REQUEST_TIMEOUT_MS),
+    });
   };
 
   deletePushSubscription = async (endpoint: string) => {
     const path = '/push/subscriptions';
-    return this.executeRequest<void>('delete', path, { data: { endpoint } });
+    return this.executeRequest<void>('delete', path, {
+      data: { endpoint },
+      signal: AbortSignal.timeout(PUSH_REQUEST_TIMEOUT_MS),
+    });
   };
 
   // -------------------------------------------------------------------------
@@ -1246,10 +1268,13 @@ class ApiClient {
       responseType?: AxiosResponse['config']['responseType'];
       onUploadProgress?: UploadProgressHandler;
       signal?: AbortSignal;
+      accessToken?: string;
     },
   ): Promise<T> {
     try {
-      const token = localStorage.getItem(LocalStorageKeys.AccessToken);
+      const token =
+        options?.accessToken ??
+        localStorage.getItem(LocalStorageKeys.AccessToken);
       const { inviteToken } = useAuthStore.getState();
       const headers = {
         ...(token ? { Authorization: `Bearer ${token}` } : {}),

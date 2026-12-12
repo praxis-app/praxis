@@ -2,7 +2,7 @@ use axum::http::StatusCode;
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};
 use chrono::Utc;
 use entity::{
-    enums::NotificationKind, notifications, push_subscriptions, servers,
+    enums::NotificationKind, notifications, push_subscriptions, servers, users,
 };
 use reqwest::Url;
 use sea_orm::{
@@ -87,6 +87,23 @@ pub(super) async fn upsert_subscription(
     Ok(())
 }
 
+pub(super) async fn owns_subscription(
+    database: &DatabaseConnection,
+    user_id: Uuid,
+    request: CreateSubscriptionRequest,
+) -> AppResult<bool> {
+    validate_endpoint(&request.endpoint)?;
+    push_subscriptions::Entity::find()
+        .filter(push_subscriptions::Column::UserId.eq(user_id))
+        .filter(push_subscriptions::Column::Endpoint.eq(request.endpoint))
+        .filter(push_subscriptions::Column::P256dh.eq(request.keys.p256dh))
+        .filter(push_subscriptions::Column::Auth.eq(request.keys.auth))
+        .one(database)
+        .await
+        .map(|subscription| subscription.is_some())
+        .map_err(internal_error)
+}
+
 pub(super) async fn delete_subscription(
     database: &DatabaseConnection,
     user_id: Uuid,
@@ -115,22 +132,34 @@ pub(crate) fn send_notification_pushes(
 
     let database = database.clone();
     tokio::spawn(async move {
-        if let Err(error) = deliver(config, &database, &pushes).await {
+        let sender = |subscription, body| {
+            let database = database.clone();
+            async move { send(config, &database, &subscription, body).await }
+        };
+        if let Err(error) = deliver(&database, &pushes, sender).await {
             tracing::warn!("failed to send push notifications: {error}");
         }
     });
 }
 
-async fn deliver(
-    config: &'static PushConfig,
+async fn deliver<F, Fut>(
     database: &DatabaseConnection,
     pushes: &[NotificationPush],
-) -> Result<(), sea_orm::DbErr> {
+    sender: F,
+) -> Result<(), sea_orm::DbErr>
+where
+    F: Fn(push_subscriptions::Model, Vec<u8>) -> Fut,
+    Fut: Future<Output = ()> + Send + 'static,
+{
     let recipient_ids: Vec<Uuid> = pushes
         .iter()
         .map(|push| push.notification.recipient_user_id)
         .collect();
     let subscriptions = push_subscriptions::Entity::find()
+        .inner_join(users::Entity)
+        .filter(users::Column::Locked.eq(false))
+        .filter(users::Column::DeletedAt.is_null())
+        .filter(users::Column::Anonymous.eq(false))
         .filter(push_subscriptions::Column::UserId.is_in(recipient_ids))
         .all(database)
         .await?;
@@ -181,12 +210,7 @@ async fn deliver(
         }
     }
 
-    let database = database.clone();
-    send_all(deliveries, move |subscription, body| {
-        let database = database.clone();
-        async move { send(config, &database, &subscription, body).await }
-    })
-    .await;
+    send_all(deliveries, sender).await;
 
     Ok(())
 }
@@ -383,6 +407,73 @@ mod tests {
     use super::*;
     use std::sync::Arc;
     use tokio::sync::Notify;
+
+    #[allow(dead_code)]
+    mod support {
+        use crate as api;
+        include!("../../tests/support/mod.rs");
+    }
+
+    #[tokio::test]
+    async fn suspended_subscriber_is_excluded_at_delivery() {
+        use sea_orm::IntoActiveModel;
+
+        let app = support::TestApp::new().await;
+        let database = app.database();
+        let active = Uuid::new_v4();
+        let suspended = Uuid::new_v4();
+        let mut pushes = Vec::new();
+        for id in [active, suspended] {
+            let now = Utc::now().fixed_offset();
+            users::Entity::insert(users::ActiveModel {
+                id: Set(id),
+                name: Set(id.simple().to_string()[..12].to_owned()),
+                anonymous: Set(false),
+                locked: Set(false),
+                created_at: Set(now),
+                updated_at: Set(now),
+                ..Default::default()
+            })
+            .exec(database)
+            .await
+            .unwrap();
+            let mut subscription = subscription_for(id);
+            subscription.endpoint.push_str(&id.to_string());
+            push_subscriptions::Entity::insert(
+                subscription.into_active_model(),
+            )
+            .exec(database)
+            .await
+            .unwrap();
+            let mut notification = new_message(Uuid::new_v4(), Utc::now());
+            notification.recipient_user_id = id;
+            pushes.push(NotificationPush {
+                notification,
+                server_path: None,
+            });
+        }
+        users::Entity::update(users::ActiveModel {
+            id: Set(suspended),
+            locked: Set(true),
+            ..Default::default()
+        })
+        .exec(database)
+        .await
+        .unwrap();
+
+        let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+        deliver(database, &pushes, move |subscription, _| {
+            let tx = tx.clone();
+            async move { tx.send(subscription.user_id).unwrap() }
+        })
+        .await
+        .unwrap();
+        let mut sent = Vec::new();
+        while let Some(id) = rx.recv().await {
+            sent.push(id);
+        }
+        assert_eq!(sent, vec![active]);
+    }
 
     #[test]
     fn rejects_non_https_endpoints() {

@@ -5,7 +5,8 @@ use axum::{
 use sea_orm::DatabaseConnection;
 
 use super::handlers::{
-    create_subscription, delete_subscription, get_public_key, PushState,
+    create_subscription, delete_subscription, get_public_key,
+    subscription_status, PushState,
 };
 
 pub(crate) fn router(
@@ -18,5 +19,6 @@ pub(crate) fn router(
             "/push/subscriptions",
             post(create_subscription).delete(delete_subscription),
         )
+        .route("/push/subscriptions/status", post(subscription_status))
         .with_state(PushState::new(database, jwt_secret))
 }

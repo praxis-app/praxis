@@ -219,3 +219,29 @@ async fn current_user_id(app: &TestApp, token: &str) -> String {
     let body = json_body(response).await;
     body["user"]["id"].as_str().unwrap().to_owned()
 }
+
+#[tokio::test]
+async fn subscription_status_is_scoped_to_the_authenticated_owner() {
+    let app = TestApp::new().await;
+    let owner = signup(&app, "owner@example.com").await;
+    let other = signup(&app, "other@example.com").await;
+    let path = "/api/push/subscriptions/status";
+    let data = subscription(ENDPOINT);
+    let created = app
+        .post_json_with_bearer(SUBSCRIPTIONS_PATH, &data, &owner)
+        .await;
+    assert_eq!(created.status(), StatusCode::NO_CONTENT);
+    assert_eq!(
+        app.post_json(path, &data).await.status(),
+        StatusCode::UNAUTHORIZED
+    );
+    for (token, expected) in [(&owner, true), (&other, false)] {
+        let response = app.post_json_with_bearer(path, &data, token).await;
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(json_body(response).await, json!({"subscribed": expected}));
+    }
+    let mut stale = data;
+    stale["keys"]["auth"] = json!(OTHER_AUTH);
+    let response = app.post_json_with_bearer(path, &stale, &owner).await;
+    assert_eq!(json_body(response).await, json!({"subscribed": false}));
+}

@@ -39,3 +39,8 @@ pub(crate) struct NotificationPush {
     pub(crate) notification: notifications::Model,
     pub(crate) server_path: Option<String>,
 }
+
+#[derive(Serialize)]
+pub(super) struct SubscriptionStatus {
+    pub(super) subscribed: bool,
+}
