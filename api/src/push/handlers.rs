@@ -44,6 +44,7 @@ pub(super) async fn get_public_key() -> Json<PublicKeyResponse> {
     })
 }
 
+#[tracing::instrument(skip_all, fields(%user_id))]
 pub(super) async fn create_subscription(
     State(state): State<PushState>,
     AuthenticatedUser(user_id): AuthenticatedUser,
@@ -53,6 +54,7 @@ pub(super) async fn create_subscription(
     Ok(StatusCode::NO_CONTENT)
 }
 
+#[tracing::instrument(skip_all, fields(%user_id))]
 pub(super) async fn subscription_status(
     State(state): State<PushState>,
     AuthenticatedUser(user_id): AuthenticatedUser,
@@ -63,6 +65,7 @@ pub(super) async fn subscription_status(
     Ok(Json(SubscriptionStatus { subscribed }))
 }
 
+#[tracing::instrument(skip_all, fields(%user_id))]
 pub(super) async fn delete_subscription(
     State(state): State<PushState>,
     AuthenticatedUser(user_id): AuthenticatedUser,

@@ -32,7 +32,7 @@ pub(crate) fn init_from_env() {
             let _ = PUSH_CONFIG.set(config);
         }
         Err(error) => {
-            tracing::error!("push notifications are disabled: {error}");
+            tracing::error!(%error, "push notifications are disabled");
         }
     }
 }

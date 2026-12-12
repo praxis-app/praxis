@@ -42,9 +42,11 @@ pub(super) async fn upsert_subscription(
     user_id: Uuid,
     request: CreateSubscriptionRequest,
 ) -> AppResult<()> {
-    validate_endpoint(&request.endpoint)?;
-    decode_keys(&request.keys.p256dh, &request.keys.auth)
-        .ok_or_else(|| bad_request("Invalid push subscription keys."))?;
+    let endpoint = validate_endpoint(&request.endpoint)?;
+    decode_keys(&request.keys.p256dh, &request.keys.auth).ok_or_else(|| {
+        tracing::warn!(reason = "invalid_keys", "push subscription rejected");
+        bad_request("Invalid push subscription keys.")
+    })?;
 
     let now = Utc::now().fixed_offset();
     let subscription = push_subscriptions::ActiveModel {
@@ -78,12 +80,17 @@ pub(super) async fn upsert_subscription(
         .map_err(internal_error)?;
 
     if rows_written == 0 {
+        tracing::warn!(
+            reason = "ownership_conflict",
+            "push subscription rejected"
+        );
         return Err(ApiError::new(
             StatusCode::CONFLICT,
             "Push subscription is registered to another account.",
         ));
     }
 
+    tracing::info!(provider = endpoint.domain(), "push subscription saved");
     Ok(())
 }
 
@@ -93,15 +100,17 @@ pub(super) async fn owns_subscription(
     request: CreateSubscriptionRequest,
 ) -> AppResult<bool> {
     validate_endpoint(&request.endpoint)?;
-    push_subscriptions::Entity::find()
+    let subscribed = push_subscriptions::Entity::find()
         .filter(push_subscriptions::Column::UserId.eq(user_id))
         .filter(push_subscriptions::Column::Endpoint.eq(request.endpoint))
         .filter(push_subscriptions::Column::P256dh.eq(request.keys.p256dh))
         .filter(push_subscriptions::Column::Auth.eq(request.keys.auth))
         .one(database)
         .await
-        .map(|subscription| subscription.is_some())
-        .map_err(internal_error)
+        .map_err(internal_error)?
+        .is_some();
+    tracing::debug!(subscribed, "push subscription ownership checked");
+    Ok(subscribed)
 }
 
 pub(super) async fn delete_subscription(
@@ -109,13 +118,17 @@ pub(super) async fn delete_subscription(
     user_id: Uuid,
     endpoint: &str,
 ) -> AppResult<()> {
-    push_subscriptions::Entity::delete_many()
+    let result = push_subscriptions::Entity::delete_many()
         .filter(push_subscriptions::Column::UserId.eq(user_id))
         .filter(push_subscriptions::Column::Endpoint.eq(endpoint))
         .exec(database)
         .await
         .map_err(internal_error)?;
 
+    tracing::info!(
+        removed = result.rows_affected > 0,
+        "push subscription deletion completed"
+    );
     Ok(())
 }
 
@@ -137,7 +150,7 @@ pub(crate) fn send_notification_pushes(
             async move { send(config, &database, &subscription, body).await }
         };
         if let Err(error) = deliver(&database, &pushes, sender).await {
-            tracing::warn!("failed to send push notifications: {error}");
+            tracing::warn!(%error, "failed to prepare push notifications");
         }
     });
 }
@@ -236,6 +249,7 @@ async fn send_all<F, Fut>(
     while tasks.join_next().await.is_some() {}
 }
 
+#[tracing::instrument(name = "send_push", skip_all, fields(subscription_id = %subscription.id, user_id = %subscription.user_id))]
 async fn send(
     config: &PushConfig,
     database: &DatabaseConnection,
@@ -245,65 +259,63 @@ async fn send(
     let Some((public_key, auth)) =
         decode_keys(&subscription.p256dh, &subscription.auth)
     else {
+        tracing::warn!(reason = "invalid_keys", "push delivery skipped");
         return;
     };
-    if !is_push_service_endpoint(&subscription.endpoint) {
+    if push_service_url(&subscription.endpoint).is_none() {
         tracing::warn!(
-            "skipped push subscription {} with an unsupported endpoint",
-            subscription.id
+            reason = "unsupported_endpoint",
+            "push delivery skipped"
         );
         return;
     }
     let Ok(endpoint) = subscription.endpoint.parse() else {
+        tracing::warn!(reason = "invalid_uri", "push delivery skipped");
         return;
     };
 
-    let request = WebPushBuilder::new(endpoint, public_key, auth)
+    let Ok(request) = WebPushBuilder::new(endpoint, public_key, auth)
         .with_valid_duration(PUSH_TTL)
         .with_vapid(&config.key_pair, &config.subject)
         .build(body)
-        .map_err(|error| error.to_string())
-        .and_then(|request| {
-            reqwest::Request::try_from(request)
-                .map_err(|error| error.to_string())
-        });
-    let request = match request {
-        Ok(request) => request,
+    else {
+        tracing::warn!(reason = "build_failed", "failed to build push request");
+        return;
+    };
+    let Ok(request) = reqwest::Request::try_from(request) else {
+        tracing::warn!(
+            reason = "conversion_failed",
+            "failed to build push request"
+        );
+        return;
+    };
+
+    let response = match config.client.execute(request).await {
+        Ok(response) => response,
         Err(error) => {
-            tracing::warn!("failed to build push request: {error}");
+            tracing::warn!(error = %error.without_url(), "failed to send push notification");
             return;
         }
     };
-
-    match config.client.execute(request).await {
-        Ok(response) if response.status().is_success() => {}
-        Ok(response)
-            if matches!(
-                response.status(),
-                StatusCode::NOT_FOUND | StatusCode::GONE
-            ) =>
+    let status = response.status();
+    if status.is_success() {
+        tracing::debug!(status = status.as_u16(), "push accepted by provider");
+    } else if matches!(status, StatusCode::NOT_FOUND | StatusCode::GONE) {
+        match push_subscriptions::Entity::delete_by_id(subscription.id)
+            .exec(database)
+            .await
         {
-            let deleted =
-                push_subscriptions::Entity::delete_by_id(subscription.id)
-                    .exec(database)
-                    .await;
-            if let Err(error) = deleted {
-                tracing::warn!(
-                    "failed to remove expired push subscription: {error}"
-                );
+            Ok(result) => tracing::debug!(
+                status = status.as_u16(),
+                removed = result.rows_affected > 0,
+                "expired push subscription cleanup completed"
+            ),
+            Err(error) => {
+                tracing::warn!(status = status.as_u16(), %error, "failed to remove expired push subscription")
             }
         }
-        Ok(response) => {
-            tracing::warn!("push service responded with {}", response.status());
-        }
-        Err(error) => {
-            // Restore the URL temporarily if push testing needs the endpoint
-            let error = error.without_url();
-            tracing::warn!(
-                "failed to send push notification to subscription {}: {error}",
-                subscription.id
-            );
-        }
+    } else {
+        tracing::warn!(status = status.as_u16(), "push rejected by provider");
     }
 }
 
@@ -354,23 +366,27 @@ fn notification_body(kind: NotificationKind) -> &'static str {
     }
 }
 
-fn validate_endpoint(endpoint: &str) -> AppResult<()> {
-    if is_push_service_endpoint(endpoint) {
-        Ok(())
-    } else {
-        Err(bad_request("Invalid push subscription endpoint."))
-    }
+fn validate_endpoint(endpoint: &str) -> AppResult<Url> {
+    push_service_url(endpoint).ok_or_else(|| {
+        tracing::warn!(
+            reason = "invalid_endpoint",
+            "push subscription rejected"
+        );
+        bad_request("Invalid push subscription endpoint.")
+    })
 }
 
-fn is_push_service_endpoint(endpoint: &str) -> bool {
-    endpoint.len() <= MAX_ENDPOINT_LENGTH
-        && Url::parse(endpoint).is_ok_and(|url| {
-            url.scheme() == "https"
-                && url.port().is_none()
-                && url.username().is_empty()
-                && url.password().is_none()
-                && url.domain().is_some_and(is_push_service_host)
-        })
+fn push_service_url(endpoint: &str) -> Option<Url> {
+    if endpoint.len() > MAX_ENDPOINT_LENGTH {
+        return None;
+    }
+    Url::parse(endpoint).ok().filter(|url| {
+        url.scheme() == "https"
+            && url.port().is_none()
+            && url.username().is_empty()
+            && url.password().is_none()
+            && url.domain().is_some_and(is_push_service_host)
+    })
 }
 
 fn is_push_service_host(host: &str) -> bool {
@@ -398,7 +414,7 @@ fn bad_request(message: &str) -> ApiError {
 }
 
 fn internal_error(error: impl std::fmt::Display) -> ApiError {
-    tracing::error!("push request failed: {error}");
+    tracing::error!(%error, "push request failed");
     ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, "Internal server error.")
 }
 
