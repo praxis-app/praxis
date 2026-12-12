@@ -12,6 +12,7 @@ export const AppUpdatePrompt = () => {
 
   useEffect(() => {
     if (!isUpdateWaiting) {
+      toast.dismiss(APP_UPDATE_TOAST_ID);
       return;
     }
     toast(t('prompts.updateAvailable'), {

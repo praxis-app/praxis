@@ -27,7 +27,25 @@ const notifyInstallPromptListeners = () => {
 const watchForUpdates = (registration: ServiceWorkerRegistration) => {
   let lastCheckedAt = Date.now();
 
+  const syncWaitingUpdate = () => {
+    const waiting =
+      !!registration.active && registration.waiting?.state === 'installed';
+    if (waiting === isUpdateWaiting) return;
+    isUpdateWaiting = waiting;
+    updateListeners.forEach((listener) => listener());
+  };
+
+  const observeWorkers = () => {
+    registration.installing?.addEventListener('statechange', observeWorkers);
+    registration.waiting?.addEventListener('statechange', observeWorkers);
+    syncWaitingUpdate();
+  };
+
+  registration.addEventListener('updatefound', observeWorkers);
+  observeWorkers();
+
   const checkForUpdate = () => {
+    observeWorkers();
     const isDue = Date.now() - lastCheckedAt >= UPDATE_CHECK_INTERVAL_MS;
     if (!isDue || document.visibilityState !== 'visible' || !navigator.onLine) {
       return;
@@ -38,19 +56,28 @@ const watchForUpdates = (registration: ServiceWorkerRegistration) => {
 
   document.addEventListener('visibilitychange', checkForUpdate);
   window.addEventListener('online', checkForUpdate);
+  window.addEventListener('pageshow', checkForUpdate);
   setInterval(checkForUpdate, UPDATE_CHECK_INTERVAL_MS);
 };
 
 export const initPwa = () => {
+  let reloadRequested = false;
+  const reloadAfterUpdate = () => {
+    if (reloadRequested) return;
+    reloadRequested = true;
+    whenInterruptible(() => window.location.reload());
+  };
+
+  if (navigator.serviceWorker?.controller) {
+    navigator.serviceWorker.addEventListener(
+      'controllerchange',
+      reloadAfterUpdate,
+    );
+  }
+
   updateServiceWorker = registerSW({
     immediate: true,
-    onNeedRefresh() {
-      isUpdateWaiting = true;
-      updateListeners.forEach((listener) => listener());
-    },
-    onNeedReload() {
-      whenInterruptible(() => window.location.reload());
-    },
+    onNeedReload: reloadAfterUpdate,
     onRegisteredSW(_swUrl, registration) {
       if (registration) {
         watchForUpdates(registration);
