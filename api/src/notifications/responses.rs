@@ -597,13 +597,14 @@ pub(super) fn server_relative_path(
         }
         if target.thread_root_kind == Some("poll") {
             params.push("threadKind=poll".to_string());
+            params.push(format!("poll={thread_root_id}"));
         } else {
             params.push(format!("message={thread_root_id}"));
         }
         return Some(format!("{channel_path}?{}", params.join("&")));
     }
-    if target.poll_id.is_some() {
-        return Some(channel_path);
+    if let Some(poll_id) = &target.poll_id {
+        return Some(format!("{channel_path}?poll={poll_id}"));
     }
     if let Some(message_id) = &target.message_id {
         return Some(format!("{channel_path}?message={message_id}"));
@@ -744,7 +745,25 @@ mod tests {
 
         assert_eq!(
             server_relative_path(&target).as_deref(),
-            Some("/c/channel-1?thread=poll-1&reply=reply-1&threadKind=poll"),
+            Some("/c/channel-1?thread=poll-1&reply=reply-1&threadKind=poll&poll=poll-1"),
+        );
+    }
+
+    #[test]
+    fn decision_path_focuses_the_poll_unless_it_has_a_forum_post() {
+        let mut target = NotificationTargetResponse {
+            poll_id: Some("poll-1".to_string()),
+            ..target("poll")
+        };
+        assert_eq!(
+            server_relative_path(&target).as_deref(),
+            Some("/c/channel-1?poll=poll-1"),
+        );
+
+        target.forum_post_id = Some("post-1".to_string());
+        assert_eq!(
+            server_relative_path(&target).as_deref(),
+            Some("/c/channel-1/posts/post-1"),
         );
     }
 
