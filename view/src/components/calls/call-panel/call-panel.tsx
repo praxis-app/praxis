@@ -20,6 +20,7 @@ import { useIsDesktop } from '@/hooks/use-is-desktop';
 import { useModerationAccess } from '@/hooks/use-moderation-access';
 import { useServerData } from '@/hooks/use-server-data';
 import { useSubscription } from '@/hooks/use-subscription';
+import { blockInterruptions } from '@/lib/interruption-guard.utils';
 import { channelPubSubTopic } from '@/lib/pub-sub.utils';
 import { cn } from '@/lib/shared.utils';
 import { type JoinCallRes } from '@/types/call.types';
@@ -114,6 +115,8 @@ export const CallPanel = ({
     }
     void handleLeave();
   }, [handleLeave, sidePanel]);
+
+  useEffect(() => blockInterruptions(), []);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {

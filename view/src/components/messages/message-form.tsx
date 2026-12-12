@@ -23,7 +23,13 @@ import {
 import { MESSAGE_BODY_MAX } from '@/constants/message.constants';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { type KeyboardEventHandler, useEffect, useRef, useState } from 'react';
+import {
+  type KeyboardEventHandler,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { BiSolidSend } from 'react-icons/bi';
@@ -56,7 +62,7 @@ export const MessageForm = ({
   thread,
   focusOnTyping = true,
   showActions = true,
-  disabled = false,
+  disabled: isDisabledByParent = false,
   onSend,
 }: Props) => {
   const [showMenu, setShowMenu] = useState(false);
@@ -81,19 +87,30 @@ export const MessageForm = ({
     defaultValues: { body: '' },
   });
 
-  const { getValues, formState, setValue, reset, handleSubmit, control } = form;
+  const { getValues, formState, reset, handleSubmit, control } = form;
   const isEmptyBody = !getValues('body') && !formState.dirtyFields.body;
   const isEmpty = isEmptyBody && !images.length;
 
-  const draftKey = thread
-    ? `message-draft-${serverId}-${channelId}-thread-${thread.rootKind}-${thread.rootId}`
+  const disabled =
+    isDisabledByParent || !serverId || !channelId || (isLoggedIn && !me);
+  const destination = thread
+    ? `thread-${thread.rootKind}-${thread.rootId}`
     : forumPostId
-      ? `message-draft-${serverId}-${channelId}-forum-post-${forumPostId}`
+      ? `forum-post-${forumPostId}`
       : callId
-        ? `message-draft-${serverId}-${channelId}-call-${callId}`
-        : `message-draft-${serverId}-${channelId}`;
+        ? `call-${callId}`
+        : 'channel';
+  const draftScope =
+    serverId && channelId ? `${serverId}-${channelId}-${destination}` : null;
+  const draftKey =
+    isLoggedIn && me?.id && draftScope
+      ? `message-draft-${me.id}-${draftScope}`
+      : null;
 
   const saveDraft = (draft: string) => {
+    if (!draftKey) {
+      return;
+    }
     if (draft.trim()) {
       localStorage.setItem(draftKey, draft);
     } else {
@@ -401,8 +418,7 @@ export const MessageForm = ({
         setImages([]);
       }
 
-      localStorage.removeItem(draftKey);
-      setValue('body', '');
+      saveDraft('');
       onSend?.();
       reset();
     },
@@ -454,13 +470,10 @@ export const MessageForm = ({
     };
   }, [focusOnTyping]);
 
-  // Restore draft on page load
-  useEffect(() => {
-    const draft = localStorage.getItem(draftKey);
-    if (draft && draft.trim() !== '') {
-      setValue('body', draft);
-    }
-  }, [draftKey, setValue]);
+  useLayoutEffect(() => {
+    const body = draftKey ? (localStorage.getItem(draftKey) ?? '') : '';
+    reset({ body }, { keepDefaultValues: true });
+  }, [draftKey, draftScope, reset]);
 
   useEffect(() => {
     const textarea = inputRef.current;

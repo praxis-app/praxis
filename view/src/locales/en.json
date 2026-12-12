@@ -10,6 +10,7 @@
     "edit": "Edit",
     "enabled": "Enabled",
     "goToHome": "Back to home",
+    "install": "Install",
     "loading": "Loading...",
     "next": "Next",
     "previous": "Previous",
@@ -19,7 +20,8 @@
     "resizeRightPanel": "Resize right panel",
     "save": "Save",
     "search": "Search",
-    "submit": "Submit"
+    "submit": "Submit",
+    "update": "Update"
   },
 
   "states": {
@@ -34,7 +36,9 @@
     "noContent": "No content to display.",
     "tryAgain": "Please try again.",
     "welcomeToPraxis": "Welcome to Praxis",
-    "accessDenied": "Access denied."
+    "accessDenied": "Access denied.",
+    "updateAvailable": "Update available",
+    "updateAvailableDescription": "Get the latest version of Praxis."
   },
 
   "errors": {
@@ -244,6 +248,7 @@
       "confirmLogOut": "Use this dialog to log out of your account."
     },
     "errors": {
+      "pushCleanup": "Could not disconnect notifications for the previous account. Please try again.",
       "invalidEmail": "Email is invalid.",
       "longEmail": "Email cannot exceed 254 characters",
       "longName": "Username cannot exceed 15 characters",
@@ -1120,7 +1125,9 @@
       "messageNotificationsEnabled": "New messages",
       "replyNotificationsEnabled": "Replies",
       "proposalNotificationsEnabled": "Proposals",
-      "roleNotificationsEnabled": "Roles"
+      "roleNotificationsEnabled": "Roles",
+      "pushNotifications": "Push notifications",
+      "installApp": "Install app"
     },
     "descriptions": {
       "profileSection": "Update how you appear to others, including your name, photos, and bio.",
@@ -1138,6 +1145,10 @@
       "votingTimeLimit": "Set a time limit for how long proposals can be voted on before they're closed or ratified.",
       "blocksOpenToAll": "When off, blocking needs a role that grants it. Everyone else can still disagree, which counts against the disagreement limit.",
       "anonymousUsersEnabled": "Allow users to participate without creating an account or providing personal information.",
+      "pushNotifications": "Get notified on this device, even when Praxis is closed.",
+      "pushNotificationsBlocked": "Notifications are blocked for this site. Allow them in your browser settings to turn this on.",
+      "installApp": "Add Praxis to this device so it opens like an app.",
+      "installAppIos": "Tap Share, then Add to Home Screen to install Praxis and enable push notifications.",
       "messageNotificationsEnabled": "Get notified when someone posts in a channel you've joined.",
       "replyNotificationsEnabled": "Get notified when someone replies to your messages or forum posts.",
       "proposalNotificationsEnabled": "Get notified about new proposals, votes on your proposals, their outcomes, and scheduled events.",

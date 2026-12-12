@@ -567,6 +567,51 @@ fn shape_event_target(
     }
 }
 
+pub(super) fn server_relative_path(
+    target: &NotificationTargetResponse,
+) -> Option<String> {
+    if !target.available || target.kind == "server" {
+        return None;
+    }
+    if target.kind == "serverRole" {
+        return Some(String::new());
+    }
+    if target.kind == "event" {
+        if let Some(event_id) = &target.event_id {
+            return Some(format!("/events/{event_id}"));
+        }
+    }
+
+    let channel_path = format!("/c/{}", target.channel_id.as_ref()?);
+    if let Some(forum_post_id) = &target.forum_post_id {
+        let reply = match (&target.thread_root_id, &target.message_id) {
+            (Some(_), Some(message_id)) => format!("?reply={message_id}"),
+            _ => String::new(),
+        };
+        return Some(format!("{channel_path}/posts/{forum_post_id}{reply}"));
+    }
+    if let Some(thread_root_id) = &target.thread_root_id {
+        let mut params = vec![format!("thread={thread_root_id}")];
+        if let Some(message_id) = &target.message_id {
+            params.push(format!("reply={message_id}"));
+        }
+        if target.thread_root_kind == Some("poll") {
+            params.push("threadKind=poll".to_string());
+            params.push(format!("poll={thread_root_id}"));
+        } else {
+            params.push(format!("message={thread_root_id}"));
+        }
+        return Some(format!("{channel_path}?{}", params.join("&")));
+    }
+    if let Some(poll_id) = &target.poll_id {
+        return Some(format!("{channel_path}?poll={poll_id}"));
+    }
+    if let Some(message_id) = &target.message_id {
+        return Some(format!("{channel_path}?message={message_id}"));
+    }
+    Some(channel_path)
+}
+
 fn unavailable() -> NotificationTargetResponse {
     NotificationTargetResponse {
         kind: "unavailable",
@@ -660,4 +705,113 @@ where
 fn unique(ids: impl Iterator<Item = Uuid>) -> Vec<Uuid> {
     let mut seen = HashSet::new();
     ids.filter(|id| seen.insert(*id)).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn target(kind: &'static str) -> NotificationTargetResponse {
+        NotificationTargetResponse {
+            kind,
+            available: true,
+            channel_id: Some("channel-1".to_string()),
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn thread_reply_path_opens_the_thread() {
+        let target = NotificationTargetResponse {
+            message_id: Some("reply-1".to_string()),
+            thread_root_id: Some("root-1".to_string()),
+            ..target("message")
+        };
+
+        assert_eq!(
+            server_relative_path(&target).as_deref(),
+            Some("/c/channel-1?thread=root-1&reply=reply-1&message=root-1"),
+        );
+    }
+
+    #[test]
+    fn poll_thread_reply_path_opens_the_poll_thread() {
+        let target = NotificationTargetResponse {
+            message_id: Some("reply-1".to_string()),
+            thread_root_id: Some("poll-1".to_string()),
+            thread_root_kind: Some("poll"),
+            ..target("message")
+        };
+
+        assert_eq!(
+            server_relative_path(&target).as_deref(),
+            Some("/c/channel-1?thread=poll-1&reply=reply-1&threadKind=poll&poll=poll-1"),
+        );
+    }
+
+    #[test]
+    fn decision_path_focuses_the_poll_unless_it_has_a_forum_post() {
+        let mut target = NotificationTargetResponse {
+            poll_id: Some("poll-1".to_string()),
+            ..target("poll")
+        };
+        assert_eq!(
+            server_relative_path(&target).as_deref(),
+            Some("/c/channel-1?poll=poll-1"),
+        );
+
+        target.forum_post_id = Some("post-1".to_string());
+        assert_eq!(
+            server_relative_path(&target).as_deref(),
+            Some("/c/channel-1/posts/post-1"),
+        );
+    }
+
+    #[test]
+    fn forum_reply_path_opens_the_post() {
+        let target = NotificationTargetResponse {
+            message_id: Some("reply-1".to_string()),
+            thread_root_id: Some("root-1".to_string()),
+            forum_post_id: Some("post-1".to_string()),
+            ..target("message")
+        };
+
+        assert_eq!(
+            server_relative_path(&target).as_deref(),
+            Some("/c/channel-1/posts/post-1?reply=reply-1"),
+        );
+    }
+
+    #[test]
+    fn message_path_focuses_the_message() {
+        let target = NotificationTargetResponse {
+            message_id: Some("message-1".to_string()),
+            ..target("message")
+        };
+
+        assert_eq!(
+            server_relative_path(&target).as_deref(),
+            Some("/c/channel-1?message=message-1"),
+        );
+    }
+
+    #[test]
+    fn event_path_opens_the_event() {
+        let target = NotificationTargetResponse {
+            kind: "event",
+            available: true,
+            event_id: Some("event-1".to_string()),
+            ..Default::default()
+        };
+
+        assert_eq!(
+            server_relative_path(&target).as_deref(),
+            Some("/events/event-1"),
+        );
+    }
+
+    #[test]
+    fn unavailable_target_has_no_path() {
+        assert_eq!(server_relative_path(&unavailable()), None);
+    }
 }

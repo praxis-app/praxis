@@ -29,6 +29,7 @@ pub mod poll_images;
 pub mod poll_option_selections;
 pub mod poll_options;
 pub mod polls;
+pub mod push_subscriptions;
 pub mod server_bans;
 pub mod server_configs;
 pub mod server_images;

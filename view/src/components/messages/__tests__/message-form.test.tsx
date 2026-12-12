@@ -8,6 +8,11 @@ vi.mock('react-router-dom', () => ({
   useParams: () => ({}),
 }));
 
+const session = vi.hoisted(() => ({ me: { id: 'alice' }, isLoggedIn: true }));
+vi.mock('@/hooks/use-auth-data', () => ({ useAuthData: () => session }));
+vi.mock('@/hooks/use-server-data', () => ({
+  useServerData: () => ({ serverId: 'server' }),
+}));
 vi.mock('@/store/auth.store');
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
@@ -32,15 +37,35 @@ vi.mock('@tanstack/react-query', async () => {
 
 describe('MessageForm', () => {
   beforeEach(() => {
+    session.me.id = 'alice';
     vi.clearAllMocks();
-    (useAuthStore as unknown as Mock).mockClear();
+    vi.mocked(localStorage.getItem).mockReset();
+    vi.mocked(localStorage.setItem).mockReset();
+    (useAuthStore as unknown as Mock).mockReturnValue({ isLoggedIn: true });
+  });
+
+  it('isolates drafts when the channel or account changes', () => {
+    const drafts = new Map<string, string>();
+    vi.mocked(localStorage.setItem).mockImplementation((key, value) => {
+      drafts.set(key, value);
+    });
+    vi.mocked(localStorage.getItem).mockImplementation(
+      (key) => drafts.get(key) ?? null,
+    );
+    const { rerender } = render(<MessageForm channelId="1" />);
+    const composer = () => screen.getByRole('textbox');
+    fireEvent.change(composer(), { target: { value: 'Private draft' } });
+    rerender(<MessageForm channelId="2" />);
+    expect(composer()).toHaveValue('');
+    session.me.id = 'bob';
+    rerender(<MessageForm channelId="1" />);
+    expect(composer()).toHaveValue('');
+    session.me.id = 'alice';
+    rerender(<MessageForm channelId="1" />);
+    expect(composer()).toHaveValue('Private draft');
   });
 
   it('should show an image preview when an image is selected', () => {
-    (useAuthStore as unknown as Mock).mockReturnValue({
-      isLoggedIn: true,
-    });
-
     render(<MessageForm channelId="1" />);
 
     const fileInput = screen.getByTestId('image-input');
