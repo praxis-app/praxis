@@ -20,7 +20,8 @@
     "resizeRightPanel": "Resize right panel",
     "save": "Save",
     "search": "Search",
-    "submit": "Submit"
+    "submit": "Submit",
+    "update": "Update"
   },
 
   "states": {
@@ -35,7 +36,9 @@
     "noContent": "No content to display.",
     "tryAgain": "Please try again.",
     "welcomeToPraxis": "Welcome to Praxis",
-    "accessDenied": "Access denied."
+    "accessDenied": "Access denied.",
+    "updateAvailable": "Update available",
+    "updateAvailableDescription": "Get the latest version of Praxis."
   },
 
   "errors": {

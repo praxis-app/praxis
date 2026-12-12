@@ -23,6 +23,12 @@ registerRoute(
   }),
 );
 
+self.addEventListener('message', (event) => {
+  if (event.data?.type === 'SKIP_WAITING') {
+    void self.skipWaiting();
+  }
+});
+
 self.addEventListener('push', (event) => {
   const { title, options } = buildPushNotification(() => event.data?.json());
   event.waitUntil(self.registration.showNotification(title, options));

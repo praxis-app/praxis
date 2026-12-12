@@ -1,6 +1,7 @@
 import {
   buildPushNotification,
   DEFAULT_PUSH_BODY,
+  NOTIFICATION_ROUTE_MESSAGE,
   DEFAULT_PUSH_TITLE,
   openNotificationTarget,
   PUSH_NOTIFICATION_ICON,
@@ -10,11 +11,31 @@ import { describe, expect, it, vi } from 'vitest';
 
 const ORIGIN = 'https://praxis.example.org';
 
-const createClients = (urls: string[] = []) => {
-  const windows = urls.map((url) => ({
-    url,
-    focus: vi.fn().mockResolvedValue(undefined),
-  }));
+interface FakeWindow {
+  url: string;
+  focused?: boolean;
+  reply?: 'accept' | 'decline' | 'none';
+}
+
+const createClients = (specs: (string | FakeWindow)[] = []) => {
+  const windows = specs.map((spec) => {
+    const {
+      url,
+      focused = false,
+      reply = 'decline',
+    } = typeof spec === 'string' ? { url: spec } : spec;
+    return {
+      url,
+      focused,
+      focus: vi.fn().mockResolvedValue(undefined),
+      postMessage: vi.fn((_message: unknown, transfer: Transferable[]) => {
+        const port = transfer[0] as MessagePort;
+        if (reply !== 'none') {
+          port.postMessage({ accepted: reply === 'accept' });
+        }
+      }),
+    };
+  });
   return {
     windows,
     matchAll: vi.fn().mockResolvedValue(windows),
@@ -124,6 +145,51 @@ describe('openNotificationTarget', () => {
       action: 'opened',
       openWindowFailed: true,
     });
+  });
+
+  it('should route an open app window instead of opening another', async () => {
+    const clients = createClients([
+      { url: `${ORIGIN}/s/demo/c/123?thread=9`, reply: 'accept' },
+    ]);
+
+    const result = await openNotificationTarget(
+      clients,
+      '/s/demo/c/123?thread=10',
+      ORIGIN,
+    );
+
+    expect(clients.windows[0].postMessage).toHaveBeenCalledWith(
+      { type: NOTIFICATION_ROUTE_MESSAGE, path: '/s/demo/c/123?thread=10' },
+      [expect.any(MessagePort)],
+    );
+    expect(clients.windows[0].focus).toHaveBeenCalledOnce();
+    expect(clients.openWindow).not.toHaveBeenCalled();
+    expect(result.action).toBe('routed');
+  });
+
+  it('should prefer the focused window when routing', async () => {
+    const clients = createClients([
+      { url: `${ORIGIN}/explore`, reply: 'accept' },
+      { url: `${ORIGIN}/s/demo`, focused: true, reply: 'accept' },
+    ]);
+
+    await openNotificationTarget(clients, '/s/demo/c/123', ORIGIN);
+
+    expect(clients.windows[1].postMessage).toHaveBeenCalledOnce();
+    expect(clients.windows[1].focus).toHaveBeenCalledOnce();
+    expect(clients.windows[0].postMessage).not.toHaveBeenCalled();
+    expect(clients.openWindow).not.toHaveBeenCalled();
+  });
+
+  it('should open a new window when the open window does not answer', async () => {
+    const clients = createClients([
+      { url: `${ORIGIN}/explore`, reply: 'none' },
+    ]);
+
+    await openNotificationTarget(clients, '/s/demo/c/123', ORIGIN, 10);
+
+    expect(clients.windows[0].focus).not.toHaveBeenCalled();
+    expect(clients.openWindow).toHaveBeenCalledWith(`${ORIGIN}/s/demo/c/123`);
   });
 
   it('should include uncontrolled windows when looking for the target', async () => {

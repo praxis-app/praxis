@@ -1,20 +1,58 @@
 import { api } from '@/client/api-client';
 import { registerSW } from 'virtual:pwa-register';
+import { whenInterruptible } from './interruption-guard.utils';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 }
 
+const UPDATE_CHECK_INTERVAL_MS = 30 * 60 * 1000;
+
 let installPromptEvent: BeforeInstallPromptEvent | null = null;
 const installPromptListeners = new Set<() => void>();
+
+let isUpdateWaiting = false;
+let updateServiceWorker: (() => Promise<void>) | undefined;
+const updateListeners = new Set<() => void>();
 
 const notifyInstallPromptListeners = () => {
   installPromptListeners.forEach((listener) => listener());
 };
 
+const watchForUpdates = (registration: ServiceWorkerRegistration) => {
+  let lastCheckedAt = Date.now();
+
+  const checkForUpdate = () => {
+    const isDue = Date.now() - lastCheckedAt >= UPDATE_CHECK_INTERVAL_MS;
+    if (!isDue || document.visibilityState !== 'visible' || !navigator.onLine) {
+      return;
+    }
+    lastCheckedAt = Date.now();
+    registration.update().catch(() => undefined);
+  };
+
+  document.addEventListener('visibilitychange', checkForUpdate);
+  window.addEventListener('online', checkForUpdate);
+  setInterval(checkForUpdate, UPDATE_CHECK_INTERVAL_MS);
+};
+
 export const initPwa = () => {
-  registerSW({ immediate: true });
+  updateServiceWorker = registerSW({
+    immediate: true,
+    onNeedRefresh() {
+      isUpdateWaiting = true;
+      updateListeners.forEach((listener) => listener());
+    },
+    onNeedReload() {
+      whenInterruptible(() => window.location.reload());
+    },
+    onRegisteredSW(_swUrl, registration) {
+      if (registration) {
+        watchForUpdates(registration);
+      }
+    },
+  });
 
   window.addEventListener('beforeinstallprompt', (event) => {
     event.preventDefault();
@@ -35,6 +73,19 @@ export const subscribeToInstallPrompt = (listener: () => void) => {
 };
 
 export const getCanPromptInstall = () => !!installPromptEvent;
+
+export const subscribeToAppUpdate = (listener: () => void) => {
+  updateListeners.add(listener);
+  return () => {
+    updateListeners.delete(listener);
+  };
+};
+
+export const getIsUpdateWaiting = () => isUpdateWaiting;
+
+export const applyAppUpdate = async () => {
+  await updateServiceWorker?.();
+};
 
 export const promptInstall = async () => {
   if (!installPromptEvent) {

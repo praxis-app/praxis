@@ -1,5 +1,7 @@
+import { useNotificationRouting } from '@/hooks/use-notification-routing';
 import { useEffect, useState } from 'react';
 import { Outlet, ScrollRestoration } from 'react-router-dom';
+import { AppUpdatePrompt } from './app-update-prompt';
 import { Layout } from './layout';
 
 const useDevServerDisconnected = () => {
@@ -27,6 +29,7 @@ const useDevServerDisconnected = () => {
 
 export const App = () => {
   const isDevServerDisconnected = useDevServerDisconnected();
+  useNotificationRouting();
 
   if (isDevServerDisconnected) {
     return (
@@ -43,6 +46,7 @@ export const App = () => {
 
   return (
     <Layout>
+      <AppUpdatePrompt />
       <ScrollRestoration />
       <Outlet />
     </Layout>

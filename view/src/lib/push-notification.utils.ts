@@ -1,6 +1,9 @@
 export const DEFAULT_PUSH_TITLE = 'Praxis';
 export const DEFAULT_PUSH_BODY = 'You have a new notification.';
 export const PUSH_NOTIFICATION_ICON = '/icons/pwa-192.png';
+export const NOTIFICATION_ROUTE_MESSAGE = 'praxis:route-notification';
+
+const ROUTE_REPLY_TIMEOUT_MS = 1000;
 
 interface PushPayload {
   title?: unknown;
@@ -16,7 +19,9 @@ interface PushNotification {
 
 interface NotificationWindow {
   url: string;
+  focused: boolean;
   focus: () => Promise<unknown>;
+  postMessage: (message: unknown, transfer: Transferable[]) => void;
 }
 
 interface NotificationClients {
@@ -57,13 +62,15 @@ export const buildPushNotification = (
   };
 };
 
+export const isAppPath = (path: unknown): path is string =>
+  typeof path === 'string' &&
+  path.startsWith('/') &&
+  !path.startsWith('//') &&
+  !path.startsWith('/\\');
+
 export const toSafeNotificationUrl = (path: unknown, origin: string) => {
   const fallback = new URL('/', origin).href;
-  if (
-    typeof path !== 'string' ||
-    !path.startsWith('/') ||
-    path.startsWith('//')
-  ) {
+  if (!isAppPath(path)) {
     return fallback;
   }
   try {
@@ -77,14 +84,35 @@ export const toSafeNotificationUrl = (path: unknown, origin: string) => {
 interface NotificationTargetResult {
   url: string;
   windowUrls: string[];
-  action: 'focused' | 'opened';
+  action: 'focused' | 'routed' | 'opened';
   openWindowFailed?: boolean;
 }
+
+const requestRoute = (
+  target: NotificationWindow,
+  path: string,
+  timeoutMs: number,
+) =>
+  new Promise<boolean>((resolve) => {
+    const channel = new MessageChannel();
+    let timer: ReturnType<typeof setTimeout> | undefined = undefined;
+    const finish = (accepted: boolean) => {
+      clearTimeout(timer);
+      channel.port1.close();
+      resolve(accepted);
+    };
+    timer = setTimeout(() => finish(false), timeoutMs);
+    channel.port1.onmessage = (event) => finish(event.data?.accepted === true);
+    target.postMessage({ type: NOTIFICATION_ROUTE_MESSAGE, path }, [
+      channel.port2,
+    ]);
+  });
 
 export const openNotificationTarget = async (
   clients: NotificationClients,
   path: unknown,
   origin: string,
+  replyTimeoutMs = ROUTE_REPLY_TIMEOUT_MS,
 ): Promise<NotificationTargetResult> => {
   const url = toSafeNotificationUrl(path, origin);
   const windows = await clients.matchAll({
@@ -97,6 +125,20 @@ export const openNotificationTarget = async (
   if (existing) {
     await existing.focus();
     return { url, windowUrls, action: 'focused' };
+  }
+
+  const candidate = windows.find((client) => client.focused) ?? windows[0];
+  const { pathname, search, hash } = new URL(url);
+  if (
+    candidate &&
+    (await requestRoute(
+      candidate,
+      `${pathname}${search}${hash}`,
+      replyTimeoutMs,
+    ))
+  ) {
+    await candidate.focus();
+    return { url, windowUrls, action: 'routed' };
   }
 
   const opened = await clients.openWindow(url);
