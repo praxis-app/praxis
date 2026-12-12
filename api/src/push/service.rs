@@ -9,7 +9,8 @@ use sea_orm::{
     prelude::Uuid,
     sea_query::{Expr, OnConflict},
     ActiveValue::Set,
-    ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter,
+    ColumnTrait, DatabaseConnection, EntityTrait, PaginatorTrait, QueryFilter,
+    QuerySelect, TransactionTrait,
 };
 use std::{collections::HashMap, future::Future, time::Duration};
 use tokio::{sync::Semaphore, task::JoinSet};
@@ -24,12 +25,17 @@ use crate::common::{ApiError, AppResult};
 const MAX_ENDPOINT_LENGTH: usize = 2048;
 const AUTH_SECRET_LENGTH: usize = 16;
 const PUSH_TTL: Duration = Duration::from_secs(24 * 60 * 60);
+const MAX_DEVICES: u64 = 5;
+const MAX_PENDING_RECIPIENTS: usize = 256;
+const BATCH_SIZE: usize = 32;
 const MAX_CONCURRENT_DELIVERIES: usize = 16;
 const PUSH_SERVICE_HOSTS: &[&str] =
     &["fcm.googleapis.com", "updates.push.services.mozilla.com"];
 const PUSH_SERVICE_HOST_SUFFIXES: &[&str] =
     &[".push.apple.com", ".notify.windows.com"];
 
+static RECIPIENT_SLOTS: Semaphore =
+    Semaphore::const_new(MAX_PENDING_RECIPIENTS);
 static DELIVERY_PERMITS: Semaphore =
     Semaphore::const_new(MAX_CONCURRENT_DELIVERIES);
 
@@ -42,11 +48,52 @@ pub(super) async fn upsert_subscription(
     user_id: Uuid,
     request: CreateSubscriptionRequest,
 ) -> AppResult<()> {
+    if push_config().is_none() {
+        return Err(ApiError::new(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "Push notifications are disabled.",
+        ));
+    }
     let endpoint = validate_endpoint(&request.endpoint)?;
     decode_keys(&request.keys.p256dh, &request.keys.auth).ok_or_else(|| {
         tracing::warn!(reason = "invalid_keys", "push subscription rejected");
         bad_request("Invalid push subscription keys.")
     })?;
+
+    let transaction = database.begin().await.map_err(internal_error)?;
+    let eligible = users::Entity::find_by_id(user_id)
+        .filter(users::Column::Anonymous.eq(false))
+        .filter(users::Column::Locked.eq(false))
+        .filter(users::Column::DeletedAt.is_null())
+        .lock_exclusive()
+        .one(&transaction)
+        .await
+        .map_err(internal_error)?;
+    if eligible.is_none() {
+        return Err(ApiError::new(StatusCode::FORBIDDEN, "Forbidden."));
+    }
+    let devices = push_subscriptions::Entity::find()
+        .filter(push_subscriptions::Column::UserId.eq(user_id));
+    let device_count = devices
+        .clone()
+        .count(&transaction)
+        .await
+        .map_err(internal_error)?;
+    if device_count >= MAX_DEVICES
+        && devices
+            .filter(push_subscriptions::Column::Endpoint.eq(&request.endpoint))
+            .lock_exclusive()
+            .one(&transaction)
+            .await
+            .map_err(internal_error)?
+            .is_none()
+    {
+        tracing::warn!(reason = "device_limit", "push subscription rejected");
+        return Err(ApiError::new(
+            StatusCode::CONFLICT,
+            "Push subscription limit reached. Disable notifications on another device first.",
+        ));
+    }
 
     let now = Utc::now().fixed_offset();
     let subscription = push_subscriptions::ActiveModel {
@@ -75,7 +122,7 @@ pub(super) async fn upsert_subscription(
                 ))
                 .to_owned(),
         )
-        .exec_without_returning(database)
+        .exec_without_returning(&transaction)
         .await
         .map_err(internal_error)?;
 
@@ -90,6 +137,7 @@ pub(super) async fn upsert_subscription(
         ));
     }
 
+    transaction.commit().await.map_err(internal_error)?;
     tracing::info!(provider = endpoint.domain(), "push subscription saved");
     Ok(())
 }
@@ -134,25 +182,48 @@ pub(super) async fn delete_subscription(
 
 pub(crate) fn send_notification_pushes(
     database: &DatabaseConnection,
-    pushes: Vec<NotificationPush>,
+    pushes: impl ExactSizeIterator<Item = NotificationPush>,
 ) {
     let Some(config) = push_config() else {
         return;
     };
-    if pushes.is_empty() {
-        return;
-    }
-
-    let database = database.clone();
-    tokio::spawn(async move {
-        let sender = |subscription, body| {
-            let database = database.clone();
-            async move { send(config, &database, &subscription, body).await }
-        };
-        if let Err(error) = deliver(&database, &pushes, sender).await {
-            tracing::warn!(%error, "failed to prepare push notifications");
+    let skipped = enqueue(&RECIPIENT_SLOTS, pushes, |batch| {
+        let database = database.clone();
+        async move {
+            let sender = |subscription, body| {
+                let database = database.clone();
+                async move { send(config, &database, &subscription, body).await }
+            };
+            if let Err(error) = deliver(&database, &batch, sender).await {
+                tracing::warn!(%error, "failed to prepare push notifications");
+            }
         }
     });
+    if skipped > 0 {
+        tracing::warn!(skipped, "push queue full");
+    }
+}
+
+fn enqueue<T: Send + 'static, Fut: Future<Output = ()> + Send + 'static>(
+    slots: &'static Semaphore,
+    mut items: impl ExactSizeIterator<Item = T>,
+    process: impl Fn(Vec<T>) -> Fut,
+) -> usize {
+    while items.len() > 0 {
+        let size = items.len().min(BATCH_SIZE).min(slots.available_permits());
+        if size == 0 {
+            break;
+        }
+        let Ok(permits) = slots.try_acquire_many(size as u32) else {
+            continue;
+        };
+        let work = process(items.by_ref().take(size).collect());
+        tokio::spawn(async move {
+            work.await;
+            drop(permits);
+        });
+    }
+    items.len()
 }
 
 async fn deliver<F, Fut>(
@@ -174,6 +245,7 @@ where
         .filter(users::Column::DeletedAt.is_null())
         .filter(users::Column::Anonymous.eq(false))
         .filter(push_subscriptions::Column::UserId.is_in(recipient_ids))
+        .limit(MAX_DEVICES * pushes.len() as u64)
         .all(database)
         .await?;
     if subscriptions.is_empty() {
@@ -202,7 +274,7 @@ where
         .map(|server| (server.id, server.slug))
         .collect();
 
-    let mut deliveries = Vec::new();
+    let mut tasks = JoinSet::new();
     for push in pushes {
         let notification = &push.notification;
         let Some(recipient_subscriptions) =
@@ -219,34 +291,40 @@ where
             continue;
         };
         for subscription in recipient_subscriptions {
-            deliveries.push((subscription.clone(), body.clone()));
+            spawn_delivery(
+                &DELIVERY_PERMITS,
+                &mut tasks,
+                &sender,
+                subscription,
+                &body,
+            )
+            .await;
         }
     }
 
-    send_all(deliveries, sender).await;
-
+    while tasks.join_next().await.is_some() {}
     Ok(())
 }
 
-async fn send_all<F, Fut>(
-    deliveries: Vec<(push_subscriptions::Model, Vec<u8>)>,
-    send: F,
+async fn spawn_delivery<F, Fut>(
+    permits: &'static Semaphore,
+    tasks: &mut JoinSet<()>,
+    send: &F,
+    subscription: &push_subscriptions::Model,
+    body: &[u8],
 ) where
     F: Fn(push_subscriptions::Model, Vec<u8>) -> Fut,
     Fut: Future<Output = ()> + Send + 'static,
 {
-    let mut tasks = JoinSet::new();
-    for (subscription, body) in deliveries {
-        let Ok(permit) = DELIVERY_PERMITS.acquire().await else {
-            break;
-        };
-        let delivery = send(subscription, body);
-        tasks.spawn(async move {
-            delivery.await;
-            drop(permit);
-        });
-    }
-    while tasks.join_next().await.is_some() {}
+    let Ok(permit) = permits.acquire().await else {
+        return;
+    };
+    while tasks.try_join_next().is_some() {}
+    let delivery = send(subscription.clone(), body.to_vec());
+    tasks.spawn(async move {
+        delivery.await;
+        drop(permit);
+    });
 }
 
 #[tracing::instrument(name = "send_push", skip_all, fields(subscription_id = %subscription.id, user_id = %subscription.user_id))]
@@ -424,10 +502,63 @@ mod tests {
     use std::sync::Arc;
     use tokio::sync::Notify;
 
-    #[allow(dead_code)]
-    mod support {
-        use crate as api;
-        include!("../../tests/support/mod.rs");
+    use crate::push::support;
+
+    #[tokio::test]
+    async fn stalled_deliveries_bound_admission_and_concurrency() {
+        static ACTIVE: Semaphore =
+            Semaphore::const_new(MAX_CONCURRENT_DELIVERIES);
+        static SLOTS: Semaphore = Semaphore::const_new(MAX_PENDING_RECIPIENTS);
+        let (started, mut received) = tokio::sync::mpsc::unbounded_channel();
+        let gate = Arc::new(Semaphore::new(0));
+        let sender = |batch: Vec<usize>| {
+            let gate = gate.clone();
+            let started = started.clone();
+            async move {
+                let send = |_, _| {
+                    let gate = gate.clone();
+                    let started = started.clone();
+                    async move {
+                        started.send(()).unwrap();
+                        gate.acquire().await.unwrap().forget();
+                    }
+                };
+                let mut tasks = JoinSet::new();
+                for _ in batch {
+                    spawn_delivery(
+                        &ACTIVE,
+                        &mut tasks,
+                        &send,
+                        &subscription_for(Uuid::new_v4()),
+                        &[],
+                    )
+                    .await;
+                }
+                while tasks.join_next().await.is_some() {}
+            }
+        };
+        assert_eq!(enqueue(&SLOTS, 0..MAX_PENDING_RECIPIENTS + 5, sender), 5);
+        let overflow =
+            (0..50).map(|_| panic!("overflow should not be materialized"));
+        assert_eq!(enqueue(&SLOTS, overflow, sender), 50);
+        tokio::time::timeout(Duration::from_secs(3), async {
+            for _ in 0..MAX_CONCURRENT_DELIVERIES {
+                received.recv().await.unwrap();
+            }
+            assert_eq!(ACTIVE.available_permits(), 0);
+            assert!(received.is_empty());
+            gate.add_permits(MAX_PENDING_RECIPIENTS);
+            let _all = SLOTS
+                .acquire_many(MAX_PENDING_RECIPIENTS as u32)
+                .await
+                .unwrap();
+            assert_eq!(
+                received.len(),
+                MAX_PENDING_RECIPIENTS - MAX_CONCURRENT_DELIVERIES
+            );
+        })
+        .await
+        .unwrap();
     }
 
     #[tokio::test]
@@ -595,12 +726,14 @@ mod tests {
                 }
             }
         };
-        let deliveries = vec![(slow, Vec::new()), (fast, Vec::new())];
-
-        let finished = tokio::time::timeout(
-            Duration::from_secs(1),
-            send_all(deliveries, sender),
-        )
+        let finished = tokio::time::timeout(Duration::from_secs(1), async {
+            let mut tasks = JoinSet::new();
+            spawn_delivery(&DELIVERY_PERMITS, &mut tasks, &sender, &slow, &[])
+                .await;
+            spawn_delivery(&DELIVERY_PERMITS, &mut tasks, &sender, &fast, &[])
+                .await;
+            while tasks.join_next().await.is_some() {}
+        })
         .await;
 
         assert!(

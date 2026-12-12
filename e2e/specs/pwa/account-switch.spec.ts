@@ -5,6 +5,7 @@ import {
   signUpViaApi,
 } from '../../lib/auth';
 import { ACCESS_TOKEN_KEY, createTestUser } from '../../lib/data';
+import { assertUuid, runDatabaseCommand } from '../../lib/db';
 import { openControlledApp } from '../../lib/pwa';
 import { createTestServer } from '../../lib/servers';
 import { AuthPage } from '../../pages/auth.page';
@@ -35,7 +36,18 @@ test('direct login retires the previous subscription across tabs', async ({
     headers: authorizationHeaders(previous),
     data: subscription,
   });
-  await expect(created).toBeOK();
+  expect(created.status()).toBe(503);
+  assertUuid(previous.userId);
+  runDatabaseCommand(
+    `INSERT INTO push_subscriptions (id, user_id, endpoint, p256dh, auth, created_at, updated_at)
+     VALUES (gen_random_uuid(), '${previous.userId}', '${subscription.endpoint}', '${subscription.keys.p256dh}', '${subscription.keys.auth}', now(), now())`,
+  );
+
+  const existing = await request.post(path + '/status', {
+    headers: authorizationHeaders(previous),
+    data: subscription,
+  });
+  expect(await existing.json()).toEqual({ subscribed: true });
 
   await openControlledApp(page, '/about');
   await page.evaluate(

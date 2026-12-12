@@ -335,26 +335,20 @@ pub(crate) async fn publish_notifications(
         created.to_vec(),
     )
     .await;
-    let server_paths: Vec<Option<String>> = match &shaped {
-        Ok(shaped) => shaped
-            .iter()
-            .map(|shaped| {
-                super::responses::server_relative_path(&shaped.target)
-            })
-            .collect(),
-        Err(_) => vec![None; created.len()],
-    };
     crate::push::send_notification_pushes(
         database,
-        created
-            .iter()
-            .cloned()
-            .zip(server_paths)
-            .map(|(notification, server_path)| NotificationPush {
-                notification,
-                server_path,
-            })
-            .collect(),
+        created.iter().enumerate().map(|(index, notification)| {
+            NotificationPush {
+                notification: notification.clone(),
+                server_path: shaped
+                    .as_ref()
+                    .ok()
+                    .and_then(|items| items.get(index))
+                    .and_then(|item| {
+                        super::responses::server_relative_path(&item.target)
+                    }),
+            }
+        }),
     );
     let Ok(shaped) = shaped else {
         tracing::warn!("failed to shape created notifications");

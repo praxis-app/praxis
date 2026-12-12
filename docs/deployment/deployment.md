@@ -64,6 +64,16 @@ before deploying:
 scripts/build-frontend-artifact.sh
 ```
 
+## Push notification limits
+
+When push is enabled, each active registered account can subscribe up to 5
+devices. Refreshing an existing subscription does not use another slot.
+
+Each API process accepts up to 256 recipient notifications at a time and sends
+to at most 16 devices concurrently. One recipient may have several devices.
+If the queue fills, the API logs `push queue full` with the number skipped.
+Those alerts are not retried. The notifications remain available in the app.
+
 ## Removing the service worker
 
 If a bad service worker gets stuck in browsers, add `selfDestroying: true` to
