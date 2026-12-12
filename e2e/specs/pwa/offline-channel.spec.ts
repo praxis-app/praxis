@@ -53,11 +53,17 @@ test('channel shell loads offline without caching messages and recovers online',
 
   await page.goto(channelPath);
   await chat.expectMessage(message, user.user.name);
+  const composer = page.getByPlaceholder('Send a message...');
+  await composer.fill('Draft for this channel');
+  await page.evaluate(() => {
+    localStorage.setItem('message-draft-undefined-undefined', 'Unscoped draft');
+  });
   await context.setOffline(true);
   try {
     const offlineResponse = await page.reload();
     expect(offlineResponse?.fromServiceWorker()).toBe(true);
-    await expect(page.getByPlaceholder('Send a message...')).toBeVisible();
+    await expect(composer).toHaveValue('');
+    await expect(composer).toBeDisabled();
     await expect(page.getByText(message)).toHaveCount(0);
     expect(
       await page.evaluate((key) => localStorage.getItem(key), ACCESS_TOKEN_KEY),
@@ -68,4 +74,5 @@ test('channel shell loads offline without caching messages and recovers online',
 
   await page.reload();
   await chat.expectMessage(message, user.user.name);
+  await expect(composer).toHaveValue('Draft for this channel');
 });
