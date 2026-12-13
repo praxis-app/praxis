@@ -127,6 +127,7 @@ export const TextChannelView = ({
   const feedBoxRef = useRef<HTMLDivElement>(null);
   const shouldScrollAfterSendRef = useRef(false);
   const dismissedFocusKeyRef = useRef<string | null>(null);
+  const syncedFocusKeyRef = useRef<string | null>(null);
 
   const queryClient = useQueryClient();
   const isDesktop = useIsDesktop();
@@ -170,6 +171,8 @@ export const TextChannelView = ({
     hasNextPage,
     hasPreviousPage,
     isAnchored,
+    isCatchingUp: isFeedCatchingUp,
+    requestNewerSync: requestNewerFeedSync,
     isFetched: isFeedFetched,
     isFetchingNextPage,
     isFetchingPreviousPage,
@@ -301,13 +304,27 @@ export const TextChannelView = ({
     if (
       !focusTargetId ||
       !isFeedFetched ||
+      isFeedCatchingUp ||
       isTargetInFeed ||
       dismissedFocusKeyRef.current === location.key
     ) {
       return;
     }
+    if (!isAnchored && syncedFocusKeyRef.current !== location.key) {
+      syncedFocusKeyRef.current = location.key;
+      requestNewerFeedSync();
+      return;
+    }
     setFeedAnchorId(focusTargetId);
-  }, [focusTargetId, isFeedFetched, isTargetInFeed, location.key]);
+  }, [
+    focusTargetId,
+    isAnchored,
+    isFeedFetched,
+    isFeedCatchingUp,
+    isTargetInFeed,
+    location.key,
+    requestNewerFeedSync,
+  ]);
 
   const returnToLatestFeed = useCallback(() => {
     dismissedFocusKeyRef.current = location.key;
