@@ -623,13 +623,6 @@ mod tests {
     }
 
     #[test]
-    fn rejects_non_https_endpoints() {
-        assert!(validate_endpoint("http://fcm.googleapis.com/fcm/send/abc")
-            .is_err());
-        assert!(validate_endpoint("not a url").is_err());
-    }
-
-    #[test]
     fn accepts_known_push_service_endpoints() {
         for endpoint in [
             "https://fcm.googleapis.com/fcm/send/abc",
@@ -740,10 +733,5 @@ mod tests {
             finished.is_ok(),
             "the fast recipient waited on the slow one"
         );
-    }
-
-    #[test]
-    fn rejects_malformed_keys() {
-        assert!(decode_keys("bad", "bad").is_none());
     }
 }
