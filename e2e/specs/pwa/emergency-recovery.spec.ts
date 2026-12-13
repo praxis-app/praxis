@@ -121,9 +121,10 @@ test('emergency recovery preserves calls, push and unrelated caches through rest
     });
     expect(title).toBe('Recovery push');
     await leave.click();
-    await expect
-      .poll(() => page.evaluate(() => performance.timeOrigin))
-      .not.toBe(before);
+    await page.waitForFunction(
+      (previous) => performance.timeOrigin !== previous,
+      before,
+    );
     expect((await page.goto(origin + '/about'))?.fromServiceWorker()).toBe(
       false,
     );

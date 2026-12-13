@@ -41,8 +41,13 @@ const TOGGLES: ToggleName[] = [
 export const NotificationSettingsForm = ({ userConfig }: Props) => {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
-  const { isAvailable, isBlocked, isSubscribed, setPushEnabled } =
-    usePushNotifications();
+  const {
+    isAvailable,
+    isBlocked,
+    isSubscribed,
+    needsResubscription,
+    setPushEnabled,
+  } = usePushNotifications();
 
   const form = useForm<NotificationSettingsValues>({
     defaultValues: {
@@ -109,7 +114,9 @@ export const NotificationSettingsForm = ({ userConfig }: Props) => {
                   <FormDescription>
                     {isBlocked
                       ? t('settings.descriptions.pushNotificationsBlocked')
-                      : t('settings.descriptions.pushNotifications')}
+                      : needsResubscription
+                        ? t('settings.descriptions.pushKeyChanged')
+                        : t('settings.descriptions.pushNotifications')}
                   </FormDescription>
                 </div>
                 <FormControl>

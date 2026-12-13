@@ -1,7 +1,7 @@
 import { api } from '@/client/api-client';
 import { LocalStorageKeys } from '@/constants/shared.constants';
 import { handleError } from '@/lib/error.utils';
-import { hasPushSubscription } from '@/lib/pwa.utils';
+import { getPushSubscriptionState } from '@/lib/pwa.utils';
 import { useAuthStore } from '@/store/auth.store';
 import { installFakePush } from '@/test/lib/fake-push';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -71,7 +71,7 @@ it('retires the previous device before replacing credentials even when DELETE fa
 
 it('does not report another account’s browser subscription as enabled', async () => {
   installFakePush();
-  expect(await hasPushSubscription()).toBe(false);
+  expect(await getPushSubscriptionState('AQID')).toBe('off');
 });
 
 it('preserves an existing subscription only when the incoming account owns it', async () => {

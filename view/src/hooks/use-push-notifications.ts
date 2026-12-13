@@ -2,58 +2,43 @@ import { api } from '@/client/api-client';
 import {
   disablePush,
   enablePush,
-  hasPushSubscription,
+  getPushSubscriptionState,
   isPushSupported,
 } from '@/lib/pwa.utils';
-import { useQuery } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+
+const pushKey = ['push', 'subscription'] as const;
 
 export const usePushNotifications = () => {
-  const [isSubscribed, setIsSubscribed] = useState<boolean>();
-  const [permission, setPermission] = useState(() =>
-    isPushSupported() ? Notification.permission : 'denied',
-  );
-
+  const queryClient = useQueryClient();
   const { data } = useQuery({
-    queryKey: ['push', 'public-key'],
-    queryFn: api.getPushPublicKey,
+    queryKey: pushKey,
+    queryFn: async () => {
+      const { publicKey } = await api.getPushPublicKey();
+      return publicKey ? getPushSubscriptionState(publicKey) : null;
+    },
     enabled: isPushSupported(),
-    staleTime: Infinity,
+    gcTime: 0,
+    refetchOnWindowFocus: 'always',
   });
 
-  useEffect(() => {
-    if (!isPushSupported()) {
-      return;
-    }
-    hasPushSubscription()
-      .then(setIsSubscribed)
-      .catch(() => setIsSubscribed(false));
-  }, []);
-
-  const publicKey = data?.publicKey;
-  const isAvailable =
-    isPushSupported() && !!publicKey && isSubscribed !== undefined;
-  const isBlocked = permission === 'denied';
-
   const setPushEnabled = async (enabled: boolean) => {
-    try {
-      if (enabled && publicKey) {
-        const subscribed = await enablePush(publicKey);
-        setIsSubscribed(subscribed);
-        return subscribed;
-      }
+    let subscribed = false;
+    if (enabled) {
+      subscribed = await enablePush();
+    } else {
       await disablePush();
-      setIsSubscribed(false);
-      return false;
-    } finally {
-      setPermission(Notification.permission);
     }
+    await queryClient.cancelQueries({ queryKey: pushKey });
+    queryClient.setQueryData(pushKey, subscribed ? 'enabled' : 'off');
+    return subscribed;
   };
 
   return {
-    isAvailable,
-    isBlocked,
-    isSubscribed: !!isSubscribed,
+    isAvailable: data != null,
+    isBlocked: !isPushSupported() || Notification.permission === 'denied',
+    isSubscribed: data === 'enabled',
+    needsResubscription: data === 'keyChanged',
     setPushEnabled,
   };
 };

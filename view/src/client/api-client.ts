@@ -1218,7 +1218,9 @@ class ApiClient {
 
   getPushPublicKey = async () => {
     const path = '/push/public-key';
-    return this.executeRequest<PushPublicKeyRes>('get', path);
+    return this.executeRequest<PushPublicKeyRes>('get', path, {
+      signal: AbortSignal.timeout(PUSH_REQUEST_TIMEOUT_MS),
+    });
   };
 
   getPushSubscriptionStatus = (

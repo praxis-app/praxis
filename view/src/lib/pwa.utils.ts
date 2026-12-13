@@ -172,11 +172,21 @@ const ownsSubscription = async (
   );
 };
 
-export const hasPushSubscription = async () => {
-  if (Notification.permission !== 'granted') return false;
+const matchesPushKey = (subscription: PushSubscription, key: Uint8Array) => {
+  const current = subscription.options.applicationServerKey;
+  if (!current || current.byteLength !== key.length) return false;
+  const bytes = new Uint8Array(current);
+  return key.every((byte, i) => byte === bytes[i]);
+};
+
+export const getPushSubscriptionState = async (publicKey: string) => {
+  if (Notification.permission !== 'granted') return 'off';
   const registration = await getPushRegistration();
   const subscription = await registration?.pushManager.getSubscription();
-  return !!subscription && ownsSubscription(subscription);
+  if (!subscription || !(await ownsSubscription(subscription))) return 'off';
+  return matchesPushKey(subscription, decodeBase64Url(publicKey))
+    ? 'enabled'
+    : 'keyChanged';
 };
 
 const withPushLock = <T>(operation: () => Promise<T>) =>
@@ -184,7 +194,7 @@ const withPushLock = <T>(operation: () => Promise<T>) =>
     ? navigator.locks.request('praxis-push', operation)
     : operation();
 
-export const enablePush = async (publicKey: string) => {
+export const enablePush = async () => {
   const token = useAuthStore.getState().accessToken;
   const permission = await Notification.requestPermission();
   if (permission !== 'granted') {
@@ -199,13 +209,28 @@ export const enablePush = async (publicKey: string) => {
     ) {
       return false;
     }
-    // TODO: Check the current VAPID key before reusing a subscription and offer to resubscribe if it changed
-    const subscription =
-      (await registration.pushManager.getSubscription()) ??
-      (await registration.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: decodeBase64Url(publicKey),
-      }));
+    const { publicKey } = await api.getPushPublicKey();
+    if (!publicKey) return false;
+    const applicationServerKey = decodeBase64Url(publicKey);
+    const manager = registration.pushManager;
+    let subscription = await manager.getSubscription();
+    if (subscription && !matchesPushKey(subscription, applicationServerKey)) {
+      if (token !== localStorage.getItem(LocalStorageKeys.AccessToken)) {
+        return false;
+      }
+      await api.deletePushSubscription(subscription.endpoint);
+      if (
+        !(await subscription.unsubscribe()) &&
+        (await manager.getSubscription())
+      ) {
+        throw new Error(t('auth.errors.pushCleanup'));
+      }
+      subscription = null;
+    }
+    subscription ??= await manager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey,
+    });
 
     const data = subscriptionData(subscription);
     if (!data) {

@@ -64,6 +64,22 @@ before deploying:
 scripts/build-frontend-artifact.sh
 ```
 
+## Push signing keys
+
+Keep `VAPID_PRIVATE_KEY` stable across deployments and server moves. Back it
+up in a secret manager and restore the same key on every API instance.
+Praxis derives the public key from it.
+
+If rotation is necessary, update all instances together and tell users to
+open notification settings on each subscribed device. Devices using the old
+key may miss alerts until users turn push notifications back on and save.
+Praxis checks the key when settings open or resume and replaces the old
+subscription only after the user confirms.
+
+A provider 403 can indicate a signing problem. Check the configured key and
+`VAPID_SUBJECT` before rotating. Praxis removes expired subscriptions on 404
+or 410 and retains them on 403.
+
 ## Push notification limits
 
 When push is enabled, each active registered account can subscribe up to 5

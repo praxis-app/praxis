@@ -1146,6 +1146,7 @@
       "blocksOpenToAll": "When off, blocking needs a role that grants it. Everyone else can still disagree, which counts against the disagreement limit.",
       "anonymousUsersEnabled": "Allow users to participate without creating an account or providing personal information.",
       "pushNotifications": "Get notified on this device, even when Praxis is closed.",
+      "pushKeyChanged": "The server’s notification key changed. Turn push notifications back on and save to reconnect this device.",
       "pushNotificationsBlocked": "Notifications are blocked for this site. Allow them in your browser settings to turn this on.",
       "installApp": "Add Praxis to this device so it opens like an app.",
       "installAppIos": "Tap Share, then Add to Home Screen to install Praxis and enable push notifications.",
