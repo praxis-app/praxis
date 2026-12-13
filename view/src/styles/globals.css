@@ -192,6 +192,16 @@
 }
 
 @layer utilities {
+  .user-avatar-fallback {
+    background-color: oklch(92% 0.05 var(--avatar-hue));
+    color: oklch(40% 0.12 var(--avatar-hue));
+
+    @variant dark {
+      background-color: oklch(32% 0.075 var(--avatar-hue));
+      color: oklch(85% 0.09 var(--avatar-hue));
+    }
+  }
+
   .font-inter {
     font-family: var(--font-inter);
   }
