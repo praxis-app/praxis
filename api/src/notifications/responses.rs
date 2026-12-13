@@ -711,74 +711,57 @@ fn unique(ids: impl Iterator<Item = Uuid>) -> Vec<Uuid> {
 mod tests {
     use super::*;
 
-    fn target(kind: &'static str) -> NotificationTargetResponse {
+    fn target(
+        message_id: Option<&str>,
+        thread_root_id: Option<&str>,
+        thread_root_kind: Option<&'static str>,
+        poll_id: Option<&str>,
+        forum_post_id: Option<&str>,
+    ) -> NotificationTargetResponse {
+        let id = |value: Option<&str>| value.map(str::to_string);
         NotificationTargetResponse {
-            kind,
+            kind: if poll_id.is_some() { "poll" } else { "message" },
             available: true,
             channel_id: Some("channel-1".to_string()),
+            message_id: id(message_id),
+            thread_root_id: id(thread_root_id),
+            thread_root_kind,
+            poll_id: id(poll_id),
+            forum_post_id: id(forum_post_id),
             ..Default::default()
         }
     }
 
     #[test]
-    fn thread_reply_path_opens_the_thread() {
-        let target = NotificationTargetResponse {
-            message_id: Some("reply-1".to_string()),
-            thread_root_id: Some("root-1".to_string()),
-            ..target("message")
-        };
-
-        assert_eq!(
-            server_relative_path(&target).as_deref(),
-            Some("/c/channel-1?thread=root-1&reply=reply-1&message=root-1"),
-        );
-    }
-
-    #[test]
-    fn poll_thread_reply_path_opens_the_poll_thread() {
-        let target = NotificationTargetResponse {
-            message_id: Some("reply-1".to_string()),
-            thread_root_id: Some("poll-1".to_string()),
-            thread_root_kind: Some("poll"),
-            ..target("message")
-        };
-
-        assert_eq!(
-            server_relative_path(&target).as_deref(),
-            Some("/c/channel-1?thread=poll-1&reply=reply-1&threadKind=poll&poll=poll-1"),
-        );
-    }
-
-    #[test]
-    fn decision_path_focuses_the_poll_unless_it_has_a_forum_post() {
-        let mut target = NotificationTargetResponse {
-            poll_id: Some("poll-1".to_string()),
-            ..target("poll")
-        };
-        assert_eq!(
-            server_relative_path(&target).as_deref(),
-            Some("/c/channel-1?poll=poll-1"),
-        );
-
-        target.forum_post_id = Some("post-1".to_string());
-        assert_eq!(
-            server_relative_path(&target).as_deref(),
-            Some("/c/channel-1/posts/post-1"),
-        );
-    }
-
-    #[test]
-    fn forum_reply_path_opens_the_post() {
-        let target = NotificationTargetResponse {
-            message_id: Some("reply-1".to_string()),
-            thread_root_id: Some("root-1".to_string()),
-            forum_post_id: Some("post-1".to_string()),
-            ..target("message")
-        };
-
-        assert_eq!(
-            server_relative_path(&target).as_deref(),
-            Some("/c/channel-1/posts/post-1?reply=reply-1"),
-        );
+    fn server_relative_path_matches_the_in_app_notification_route() {
+        let reply = Some("reply-1");
+        let cases = [
+            (
+                target(reply, Some("root-1"), None, None, None),
+                "/c/channel-1?thread=root-1&reply=reply-1&message=root-1",
+            ),
+            (
+                target(reply, Some("poll-1"), Some("poll"), None, None),
+                "/c/channel-1?thread=poll-1&reply=reply-1&threadKind=poll&poll=poll-1",
+            ),
+            (
+                target(None, None, None, Some("poll-1"), None),
+                "/c/channel-1?poll=poll-1",
+            ),
+            (
+                target(None, None, None, Some("poll-1"), Some("post-1")),
+                "/c/channel-1/posts/post-1",
+            ),
+            (
+                target(reply, Some("root-1"), None, None, Some("post-1")),
+                "/c/channel-1/posts/post-1?reply=reply-1",
+            ),
+        ];
+        for (target, expected) in cases {
+            assert_eq!(
+                server_relative_path(&target).as_deref(),
+                Some(expected)
+            );
+        }
     }
 }
