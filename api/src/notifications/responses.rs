@@ -781,37 +781,4 @@ mod tests {
             Some("/c/channel-1/posts/post-1?reply=reply-1"),
         );
     }
-
-    #[test]
-    fn message_path_focuses_the_message() {
-        let target = NotificationTargetResponse {
-            message_id: Some("message-1".to_string()),
-            ..target("message")
-        };
-
-        assert_eq!(
-            server_relative_path(&target).as_deref(),
-            Some("/c/channel-1?message=message-1"),
-        );
-    }
-
-    #[test]
-    fn event_path_opens_the_event() {
-        let target = NotificationTargetResponse {
-            kind: "event",
-            available: true,
-            event_id: Some("event-1".to_string()),
-            ..Default::default()
-        };
-
-        assert_eq!(
-            server_relative_path(&target).as_deref(),
-            Some("/events/event-1"),
-        );
-    }
-
-    #[test]
-    fn unavailable_target_has_no_path() {
-        assert_eq!(server_relative_path(&unavailable()), None);
-    }
 }

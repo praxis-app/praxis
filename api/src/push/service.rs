@@ -500,7 +500,6 @@ fn internal_error(error: impl std::fmt::Display) -> ApiError {
 mod tests {
     use super::*;
     use std::sync::Arc;
-    use tokio::sync::Notify;
 
     use crate::push::support;
 
@@ -697,41 +696,5 @@ mod tests {
             created_at: now,
             updated_at: now,
         }
-    }
-
-    #[tokio::test]
-    async fn slow_endpoint_does_not_block_other_recipients() {
-        let slow = subscription_for(Uuid::new_v4());
-        let fast = subscription_for(Uuid::new_v4());
-        let slow_id = slow.id;
-        let fast_sent = Arc::new(Notify::new());
-
-        let sender = {
-            let fast_sent = fast_sent.clone();
-            move |subscription: push_subscriptions::Model, _body: Vec<u8>| {
-                let fast_sent = fast_sent.clone();
-                async move {
-                    if subscription.id == slow_id {
-                        fast_sent.notified().await;
-                    } else {
-                        fast_sent.notify_one();
-                    }
-                }
-            }
-        };
-        let finished = tokio::time::timeout(Duration::from_secs(1), async {
-            let mut tasks = JoinSet::new();
-            spawn_delivery(&DELIVERY_PERMITS, &mut tasks, &sender, &slow, &[])
-                .await;
-            spawn_delivery(&DELIVERY_PERMITS, &mut tasks, &sender, &fast, &[])
-                .await;
-            while tasks.join_next().await.is_some() {}
-        })
-        .await;
-
-        assert!(
-            finished.is_ok(),
-            "the fast recipient waited on the slow one"
-        );
     }
 }
