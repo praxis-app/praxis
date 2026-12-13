@@ -49,7 +49,7 @@ self.addEventListener('notificationclick', (event) => {
       self.location.origin,
     ).then(
       (result) => console.debug('[push] notificationclick', result),
-      (error) => console.error('[push] notificationclick failed', error),
+      () => console.error('[push] notificationclick failed'),
     ),
   );
 });

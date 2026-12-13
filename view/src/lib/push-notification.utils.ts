@@ -82,8 +82,7 @@ export const toSafeNotificationUrl = (path: unknown, origin: string) => {
 };
 
 interface NotificationTargetResult {
-  url: string;
-  windowUrls: string[];
+  windowCount: number;
   action: 'focused' | 'routed' | 'opened';
   openWindowFailed?: boolean;
 }
@@ -119,12 +118,12 @@ export const openNotificationTarget = async (
     type: 'window',
     includeUncontrolled: true,
   });
-  const windowUrls = windows.map((client) => client.url);
+  const windowCount = windows.length;
 
   const existing = windows.find((client) => client.url === url);
   if (existing) {
     await existing.focus();
-    return { url, windowUrls, action: 'focused' };
+    return { windowCount, action: 'focused' };
   }
 
   const candidate = windows.find((client) => client.focused) ?? windows[0];
@@ -138,9 +137,9 @@ export const openNotificationTarget = async (
     ))
   ) {
     await candidate.focus();
-    return { url, windowUrls, action: 'routed' };
+    return { windowCount, action: 'routed' };
   }
 
   const opened = await clients.openWindow(url);
-  return { url, windowUrls, action: 'opened', openWindowFailed: !opened };
+  return { windowCount, action: 'opened', openWindowFailed: !opened };
 };

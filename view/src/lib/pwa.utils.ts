@@ -14,6 +14,7 @@ interface BeforeInstallPromptEvent extends Event {
 
 const UPDATE_CHECK_INTERVAL_MS = 30 * 60 * 1000;
 const PUSH_READY_TIMEOUT_MS = 5_000;
+const LOGOUT_PUSH_TIMEOUT_MS = 5_000;
 
 let installPromptEvent: BeforeInstallPromptEvent | null = null;
 const installPromptListeners = new Set<() => void>();
@@ -191,9 +192,9 @@ export const getPushSubscriptionState = async (publicKey: string) => {
     : 'keyChanged';
 };
 
-const withPushLock = <T>(operation: () => Promise<T>) =>
+const withPushLock = <T>(operation: () => Promise<T>, signal?: AbortSignal) =>
   navigator.locks
-    ? navigator.locks.request('praxis-push', operation)
+    ? navigator.locks.request('praxis-push', { signal }, operation)
     : operation();
 
 const waitForPushRegistration = async () => {
@@ -274,10 +275,12 @@ const closeNotifications = async (registration: ServiceWorkerRegistration) => {
 const retirePush = async ({
   nextToken,
   localOnly = false,
-}: { nextToken?: string; localOnly?: boolean } = {}) => {
+  signal,
+}: { nextToken?: string; localOnly?: boolean; signal?: AbortSignal } = {}) => {
   const registration = await getPushRegistration();
-  if (!registration) return;
+  if (!registration || signal?.aborted) return;
   const subscription = await registration.pushManager.getSubscription();
+  if (signal?.aborted) return;
   if (
     subscription &&
     nextToken &&
@@ -310,6 +313,26 @@ const retirePush = async ({
 };
 
 export const disablePush = () => withPushLock(() => retirePush());
+
+export const cleanUpPushOnLogout = async () => {
+  const controller = new AbortController();
+  const { signal } = controller;
+  let timer: number | undefined;
+  const timeout = new Promise<void>((resolve) => {
+    timer = window.setTimeout(() => {
+      controller.abort();
+      resolve();
+    }, LOGOUT_PUSH_TIMEOUT_MS);
+  });
+  try {
+    await withPushLock(
+      () => Promise.race([retirePush({ signal }), timeout]),
+      signal,
+    );
+  } finally {
+    window.clearTimeout(timer);
+  }
+};
 
 export const revokeLocalPush = () =>
   withPushLock(() => retirePush({ localOnly: true }));

@@ -121,7 +121,12 @@ describe('openNotificationTarget', () => {
       `${ORIGIN}/s/demo/c/123`,
     ]);
 
-    await openNotificationTarget(clients, '/s/demo/c/123', ORIGIN);
+    const result = await openNotificationTarget(
+      clients,
+      '/s/demo/c/123',
+      ORIGIN,
+    );
+    expect(result).toEqual({ action: 'focused', windowCount: 2 });
 
     expect(clients.windows[1].focus).toHaveBeenCalledOnce();
     expect(clients.windows[0].focus).not.toHaveBeenCalled();
@@ -129,7 +134,7 @@ describe('openNotificationTarget', () => {
   });
 
   it('should open a new window when no window shows the target', async () => {
-    const clients = createClients([`${ORIGIN}/explore`]);
+    const clients = createClients([`${ORIGIN}/i/private-invite`]);
 
     const result = await openNotificationTarget(
       clients,
@@ -140,8 +145,7 @@ describe('openNotificationTarget', () => {
     expect(clients.openWindow).toHaveBeenCalledWith(`${ORIGIN}/s/demo/c/123`);
     expect(clients.windows[0].focus).not.toHaveBeenCalled();
     expect(result).toEqual({
-      url: `${ORIGIN}/s/demo/c/123`,
-      windowUrls: [`${ORIGIN}/explore`],
+      windowCount: 1,
       action: 'opened',
       openWindowFailed: true,
     });
@@ -164,7 +168,7 @@ describe('openNotificationTarget', () => {
     );
     expect(clients.windows[0].focus).toHaveBeenCalledOnce();
     expect(clients.openWindow).not.toHaveBeenCalled();
-    expect(result.action).toBe('routed');
+    expect(result).toEqual({ action: 'routed', windowCount: 1 });
   });
 
   it('should prefer the focused window when routing', async () => {

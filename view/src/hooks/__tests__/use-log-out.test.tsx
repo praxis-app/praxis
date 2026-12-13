@@ -21,8 +21,39 @@ const wrapper = ({ children }: { children: ReactNode }) => (
 
 describe('useLogOut push cleanup', () => {
   afterEach(() => {
+    vi.useRealTimers();
+    vi.clearAllMocks();
     vi.unstubAllGlobals();
   });
+
+  it.each(['unsubscribe', 'delete'])(
+    'finishes logout even when push %s never settles',
+    async (step) => {
+      vi.useFakeTimers();
+      const { subscription, notification } = installFakePush();
+      const pending = new Promise<never>(() => {});
+      if (step === 'unsubscribe')
+        subscription.unsubscribe.mockReturnValue(pending);
+      vi.mocked(api.deletePushSubscription).mockReturnValue(
+        step === 'delete' ? pending : Promise.resolve(),
+      );
+      vi.mocked(api.logOut).mockResolvedValue(undefined as never);
+
+      const { result } = renderHook(() => useLogOut(), { wrapper });
+      await act(async () => {
+        result.current.mutate();
+        await vi.advanceTimersByTimeAsync(6000);
+      });
+
+      expect(subscription.unsubscribe).toHaveBeenCalled();
+      expect(notification.close).toHaveBeenCalled();
+      expect(api.deletePushSubscription).toHaveBeenCalledWith(ENDPOINT);
+      expect(api.logOut).toHaveBeenCalledOnce();
+      expect(localStorage.removeItem).toHaveBeenCalledWith(
+        LocalStorageKeys.AccessToken,
+      );
+    },
+  );
 
   it('revokes browser push when server cleanup fails', async () => {
     const { subscription, notification } = installFakePush();
