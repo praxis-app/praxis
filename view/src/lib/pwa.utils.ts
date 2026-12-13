@@ -348,3 +348,12 @@ export const storeSessionToken = (token: string) =>
     localStorage.setItem(LocalStorageKeys.AccessToken, token);
     if (previous && previous !== token) queryClient.clear();
   });
+
+export const setAppBadge = (count: number) => {
+  if (!('setAppBadge' in navigator)) {
+    return;
+  }
+  const update =
+    count > 0 ? navigator.setAppBadge(count) : navigator.clearAppBadge();
+  void update.catch(() => undefined);
+};

@@ -23,13 +23,20 @@ import { useIsDesktop } from '@/hooks/use-is-desktop';
 import { useNotifications } from '@/hooks/use-notifications';
 import { useServerData } from '@/hooks/use-server-data';
 import { getNotificationTargetRoute } from '@/lib/notification.utils';
+import { setAppBadge } from '@/lib/pwa.utils';
 import { cn } from '@/lib/shared.utils';
 import { getUserSettingsPath } from '@/lib/user-settings.utils';
 import { type NotificationRes } from '@/types/notification.types';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LuBell } from 'react-icons/lu';
 import { useNavigate } from 'react-router-dom';
+
+const useAppBadge = (count: number) => {
+  useEffect(() => {
+    setAppBadge(count);
+  }, [count]);
+};
 
 export const NotificationBell = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -39,6 +46,7 @@ export const NotificationBell = () => {
   const isDesktop = useIsDesktop();
   const { serverSlug } = useServerData();
   const { enabled, unreadCount, markRead } = useNotifications();
+  useAppBadge(enabled ? unreadCount : 0);
 
   if (!enabled || !serverSlug) return null;
 

@@ -69,6 +69,19 @@ export default defineConfig(({ mode }) => {
               purpose: 'maskable',
             },
           ],
+          shortcuts: [
+            {
+              name: 'Settings',
+              url: '/users/settings',
+              icons: [{ src: '/icons/pwa-192.png', sizes: '192x192' }],
+            },
+            {
+              name: 'Notification settings',
+              short_name: 'Notifications',
+              url: '/users/settings?section=notifications',
+              icons: [{ src: '/icons/pwa-192.png', sizes: '192x192' }],
+            },
+          ],
           // TODO: Add screenshots for a richer install dialog
         },
       }),
