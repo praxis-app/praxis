@@ -26,6 +26,11 @@ pub(crate) fn init_from_env() {
         );
         return;
     }
+    if !is_valid_subject(&subject) {
+        tracing::warn!(
+            "VAPID_SUBJECT may be invalid: expected mailto:<email> or an https:// URL"
+        );
+    }
 
     match PushConfig::new(&private_key, subject) {
         Ok(config) => {
@@ -43,12 +48,6 @@ pub(super) fn push_config() -> Option<&'static PushConfig> {
 
 impl PushConfig {
     fn new(private_key: &str, subject: String) -> Result<Self, String> {
-        if !is_valid_subject(&subject) {
-            return Err(
-                "invalid VAPID_SUBJECT: expected mailto:<email> or an https:// URL"
-                    .to_string(),
-            );
-        }
         let raw = URL_SAFE_NO_PAD
             .decode(private_key.trim())
             .map_err(|error| format!("invalid VAPID_PRIVATE_KEY: {error}"))?;
