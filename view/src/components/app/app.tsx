@@ -46,6 +46,7 @@ export const App = () => {
 
   return (
     <Layout>
+      {/* TODO: Show a banner when the app goes offline */}
       <AppUpdatePrompt />
       <ScrollRestoration />
       <Outlet />

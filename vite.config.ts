@@ -47,6 +47,7 @@ export default defineConfig(({ mode }) => {
           start_url: '/',
           scope: '/',
           display: 'standalone',
+          // TODO: Pick a splash color that suits both light and dark themes
           background_color: '#ffffff',
           theme_color: '#ffffff',
           icons: [
@@ -69,6 +70,7 @@ export default defineConfig(({ mode }) => {
               purpose: 'maskable',
             },
           ],
+          // TODO: Add screenshots for a richer install dialog
         },
       }),
     ],
