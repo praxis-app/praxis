@@ -74,13 +74,36 @@ to at most 16 devices concurrently. One recipient may have several devices.
 If the queue fills, the API logs `push queue full` with the number skipped.
 Those alerts are not retried. The notifications remain available in the app.
 
-## Removing the service worker
+## Recovering from a broken service worker
 
-If a bad service worker gets stuck in browsers, add `selfDestroying: true` to
-the `VitePWA` options in `vite.config.ts`, rebuild the frontend artifact, and
-deploy it as usual. The worker in that build unregisters itself and clears its
-caches the next time each browser opens the site. Remove the option and
-rebuild to restore the normal worker.
+If a cached shell or fetch handler prevents Praxis from loading, build the
+recovery artifact from a known-good checkout on your build machine.
+
+```bash
+npm run build:frontend -- --recovery
+scripts/check-frontend-artifact.sh
+```
+
+Deploy the resulting frontend artifact as usual. Keep the same origin, scope
+and `/sw.js` URL. Purge that URL from any CDN cache. Browsers must be online
+and check for an update before recovery takes effect.
+
+The recovery worker activates immediately, deletes only the current scope's
+Workbox precache and lets the network handle all requests. Offline launch is
+unavailable during recovery. The registration and push handlers stay in place.
+The worker never navigates windows. Current Praxis clients reload on controller
+change, deferring until an active call ends. Unsaved work in other tabs can
+still be lost. If a broken page cannot reload itself, reopen it while online.
+
+After fixing the underlying problem, run `npm run build:frontend` without the
+recovery flag and deploy the normal artifact. Verify that an existing installation
+can accept the update, launch offline again and receive a test notification.
+
+Reserve unregistration for a last resort on an affected device. Avoid the
+plugin's `selfDestroying` option, which clears unrelated caches and forces
+navigation. After manual unregistration, close all Praxis windows, reopen online
+and check notification settings. If push was lost, enable it again on that
+device and verify delivery. Clear no other site data.
 
 Never run `docker compose down --volumes`; PostgreSQL, Redis, and uploads use
 named volumes.

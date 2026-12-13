@@ -6,12 +6,14 @@ import { VitePWA } from 'vite-plugin-pwa';
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
+  const recovery = mode === 'recovery';
   const env = loadEnv(mode, __dirname, '');
   const clientPort = Number.parseInt(env.CLIENT_PORT || '3000', 10);
   const serverPort = Number.parseInt(env.SERVER_PORT || '3100', 10);
   const host = env.HOST || 'localhost';
 
   return {
+    define: { __PWA_RECOVERY__: recovery },
     envDir: __dirname,
     root: path.resolve(__dirname, 'view'),
     server: {
@@ -33,6 +35,7 @@ export default defineConfig(({ mode }) => {
         registerType: 'prompt',
         injectRegister: false,
         injectManifest: {
+          ...(recovery && { injectionPoint: undefined }),
           globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,woff2,ttf}'],
           maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         },
