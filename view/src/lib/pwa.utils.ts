@@ -199,6 +199,7 @@ export const enablePush = async (publicKey: string) => {
     ) {
       return false;
     }
+    // TODO: Check the current VAPID key before reusing a subscription and offer to resubscribe if it changed
     const subscription =
       (await registration.pushManager.getSubscription()) ??
       (await registration.pushManager.subscribe({
