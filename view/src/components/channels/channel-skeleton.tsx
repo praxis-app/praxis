@@ -41,7 +41,7 @@ export const ChannelSkeleton = () => {
   const isDesktop = useIsDesktop();
 
   return (
-    <div className="fixed top-0 right-0 bottom-0 left-0 flex gap-2.5 p-2.5">
+    <div className="safe-frame fixed inset-0 flex gap-2.5 p-2.5">
       {isDesktop && <Skeleton className="h-full w-48" />}
 
       <div className="flex flex-1 flex-col justify-between gap-4">
