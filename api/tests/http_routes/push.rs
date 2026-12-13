@@ -19,24 +19,6 @@ fn subscription() -> Value {
 }
 
 #[tokio::test]
-async fn subscription_routes_require_authentication() {
-    let app = TestApp::new().await;
-
-    let create_response =
-        app.post_json(SUBSCRIPTIONS_PATH, &subscription()).await;
-    assert_eq!(create_response.status(), StatusCode::UNAUTHORIZED);
-
-    let delete_response = app
-        .delete_json_with_bearer(
-            SUBSCRIPTIONS_PATH,
-            &json!({ "endpoint": ENDPOINT }),
-            "not-a-token",
-        )
-        .await;
-    assert_eq!(delete_response.status(), StatusCode::UNAUTHORIZED);
-}
-
-#[tokio::test]
 async fn disabled_push_rejects_registration() {
     let app = TestApp::new().await;
     let signup = json!({

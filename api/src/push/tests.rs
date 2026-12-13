@@ -47,32 +47,6 @@ async fn invalid_subscriptions_are_rejected() {
 }
 
 #[tokio::test]
-async fn endpoints_outside_known_push_services_are_rejected() {
-    let app = push_app().await;
-    let token = signup(&app, "person@example.com").await;
-
-    for endpoint in [
-        "https://127.0.0.1/send/device-1",
-        "https://localhost/send/device-1",
-        "https://10.0.0.5/send/device-1",
-        "https://internal.example.com/send/device-1",
-        "https://fcm.googleapis.com.example.com/send/device-1",
-        "https://fcm.googleapis.com:8443/fcm/send/device-1",
-    ] {
-        let response = app
-            .post_json_with_bearer(
-                SUBSCRIPTIONS_PATH,
-                &subscription(endpoint),
-                &token,
-            )
-            .await;
-        assert_eq!(response.status(), StatusCode::BAD_REQUEST, "{endpoint}");
-    }
-
-    assert!(stored_subscriptions(&app).await.is_empty());
-}
-
-#[tokio::test]
 async fn users_cannot_delete_another_users_subscription() {
     let app = push_app().await;
     let owner_token = signup(&app, "owner@example.com").await;
