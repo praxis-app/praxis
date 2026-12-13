@@ -1169,6 +1169,7 @@
       "blocksOpenToAll": "Whether any member can block this proposal, or only members with a role that grants it."
     },
     "errors": {
+      "pushUnavailable": "Push notifications are unavailable. Reload the page and try again.",
       "consentVotingTimeLimitRequired": "Voting time limit is required for consent decision making.",
       "majorityVoteAgreementThreshold": "Agreement threshold must be greater than 50% for majority vote."
     }

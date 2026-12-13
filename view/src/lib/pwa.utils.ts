@@ -1,6 +1,7 @@
 import { api } from '@/client/api-client';
 import { LocalStorageKeys } from '@/constants/shared.constants';
 import { useAuthStore } from '@/store/auth.store';
+import { toast } from 'sonner';
 import { registerSW } from 'virtual:pwa-register';
 import { whenInterruptible } from './interruption-guard.utils';
 import { queryClient } from './query-client';
@@ -12,6 +13,7 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 const UPDATE_CHECK_INTERVAL_MS = 30 * 60 * 1000;
+const PUSH_READY_TIMEOUT_MS = 5_000;
 
 let installPromptEvent: BeforeInstallPromptEvent | null = null;
 const installPromptListeners = new Set<() => void>();
@@ -194,6 +196,18 @@ const withPushLock = <T>(operation: () => Promise<T>) =>
     ? navigator.locks.request('praxis-push', operation)
     : operation();
 
+const waitForPushRegistration = async () => {
+  let timer: number | undefined;
+  const timeout = new Promise<null>((resolve) => {
+    timer = window.setTimeout(() => resolve(null), PUSH_READY_TIMEOUT_MS);
+  });
+  try {
+    return await Promise.race([navigator.serviceWorker.ready, timeout]);
+  } finally {
+    window.clearTimeout(timer);
+  }
+};
+
 export const enablePush = async () => {
   const token = useAuthStore.getState().accessToken;
   const permission = await Notification.requestPermission();
@@ -201,7 +215,11 @@ export const enablePush = async () => {
     return false;
   }
 
-  const registration = await navigator.serviceWorker.ready;
+  const registration = await waitForPushRegistration();
+  if (!registration) {
+    toast(t('settings.errors.pushUnavailable'));
+    return false;
+  }
   return withPushLock(async () => {
     if (
       !token ||
