@@ -38,7 +38,9 @@
     "welcomeToPraxis": "Welcome to Praxis",
     "accessDenied": "Access denied.",
     "updateAvailable": "Update available",
-    "updateAvailableDescription": "Get the latest version of Praxis."
+    "updateAvailableDescription": "Get the latest version of Praxis.",
+    "offline": "You're offline",
+    "offlineDescription": "Some features won't work until you reconnect."
   },
 
   "errors": {

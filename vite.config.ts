@@ -47,8 +47,7 @@ export default defineConfig(({ mode }) => {
           start_url: '/',
           scope: '/',
           display: 'standalone',
-          // TODO: Pick a splash color that suits both light and dark themes
-          background_color: '#ffffff',
+          background_color: '#1a1a1e',
           theme_color: '#ffffff',
           icons: [
             {

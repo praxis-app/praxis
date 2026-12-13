@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Outlet, ScrollRestoration } from 'react-router-dom';
 import { AppUpdatePrompt } from './app-update-prompt';
 import { Layout } from './layout';
+import { OfflinePrompt } from './offline-prompt';
 
 const useDevServerDisconnected = () => {
   const [isDisconnected, setIsDisconnected] = useState(false);
@@ -46,8 +47,8 @@ export const App = () => {
 
   return (
     <Layout>
-      {/* TODO: Show a banner when the app goes offline */}
       <AppUpdatePrompt />
+      <OfflinePrompt />
       <ScrollRestoration />
       <Outlet />
     </Layout>
