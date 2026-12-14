@@ -1,6 +1,7 @@
 import { useNotificationRouting } from '@/hooks/use-notification-routing';
 import { useEffect, useState } from 'react';
 import { Outlet, ScrollRestoration } from 'react-router-dom';
+import { AppBadge } from './app-badge';
 import { AppUpdatePrompt } from './app-update-prompt';
 import { Layout } from './layout';
 import { OfflinePrompt } from './offline-prompt';
@@ -47,6 +48,7 @@ export const App = () => {
 
   return (
     <Layout>
+      <AppBadge />
       <AppUpdatePrompt />
       <OfflinePrompt />
       <ScrollRestoration />

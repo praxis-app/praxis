@@ -37,6 +37,12 @@ export const getUnreadNotificationCountQueryKey = (
   serverId?: string,
 ) => [...getNotificationsQueryKey(userId, serverId), 'unread-count'];
 
+export const getTotalUnreadNotificationCountQueryKey = (userId?: string) => [
+  'notifications',
+  userId,
+  'unread-total',
+];
+
 export const useNotifications = () => {
   const { isRegistered, me } = useAuthData();
   const { serverId, currentUserHasNoServers } = useServerData();
@@ -80,8 +86,15 @@ export const useNotifications = () => {
   );
 
   const invalidateUnreadCount = useCallback(
-    () => queryClient.invalidateQueries({ queryKey: countKey, exact: true }),
-    [countKey, queryClient],
+    () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: countKey, exact: true }),
+        queryClient.invalidateQueries({
+          queryKey: getTotalUnreadNotificationCountQueryKey(me?.id),
+          exact: true,
+        }),
+      ]),
+    [countKey, me?.id, queryClient],
   );
 
   const snapshot = useCallback(

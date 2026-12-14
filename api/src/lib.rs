@@ -138,6 +138,10 @@ fn build_router_with_pub_sub(
             livekit_config.is_some(),
         ))
         .merge(moderation::router(database.clone(), jwt_secret.clone()))
+        .merge(notifications::user_router(
+            database.clone(),
+            jwt_secret.clone(),
+        ))
         .merge(push::router(database.clone(), jwt_secret.clone()))
         .merge(servers::router(
             database.clone(),

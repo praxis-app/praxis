@@ -2,6 +2,7 @@ export const DEFAULT_PUSH_TITLE = 'Praxis';
 export const DEFAULT_PUSH_BODY = 'You have a new notification.';
 export const PUSH_NOTIFICATION_ICON = '/icons/pwa-192.png';
 export const NOTIFICATION_ROUTE_MESSAGE = 'praxis:route-notification';
+export const PUSH_RECEIVED_MESSAGE = 'praxis:push-received';
 
 const ROUTE_REPLY_TIMEOUT_MS = 1000;
 

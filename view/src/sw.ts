@@ -5,6 +5,7 @@ import { NavigationRoute, registerRoute } from 'workbox-routing';
 import {
   buildPushNotification,
   openNotificationTarget,
+  PUSH_RECEIVED_MESSAGE,
 } from './lib/push-notification.utils';
 
 declare const __PWA_RECOVERY__: boolean;
@@ -37,7 +38,18 @@ self.addEventListener('message', (event) => {
 
 self.addEventListener('push', (event) => {
   const { title, options } = buildPushNotification(() => event.data?.json());
-  event.waitUntil(self.registration.showNotification(title, options));
+  event.waitUntil(
+    Promise.all([
+      self.registration.showNotification(title, options),
+      self.clients
+        .matchAll({ type: 'window' })
+        .then((windows) =>
+          windows.forEach((client) =>
+            client.postMessage({ type: PUSH_RECEIVED_MESSAGE }),
+          ),
+        ),
+    ]),
+  );
 });
 
 self.addEventListener('notificationclick', (event) => {

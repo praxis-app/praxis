@@ -1152,6 +1152,11 @@ class ApiClient {
     return this.executeRequest<UnreadNotificationCountRes>('get', path);
   };
 
+  getTotalUnreadNotificationCount = async () => {
+    const path = '/users/me/notifications/unread-count';
+    return this.executeRequest<UnreadNotificationCountRes>('get', path);
+  };
+
   markNotificationRead = async (serverId: string, notificationId: string) => {
     const path = `/servers/${serverId}/notifications/${notificationId}/read`;
     return this.executeRequest<NotificationPayload>('put', path);
