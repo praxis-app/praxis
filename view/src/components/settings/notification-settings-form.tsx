@@ -1,5 +1,4 @@
 import { api } from '@/client/api-client';
-import { InstallAppSetting } from '@/components/settings/install-app-setting';
 import { Button } from '@/components/ui/button';
 import {
   Form,
@@ -12,6 +11,7 @@ import {
 import { Switch } from '@/components/ui/switch';
 import { usePushNotifications } from '@/hooks/use-push-notifications';
 import { handleError } from '@/lib/error.utils';
+import { cn } from '@/lib/shared.utils';
 import {
   type UserConfigReq,
   type UserConfigRes,
@@ -102,7 +102,6 @@ export const NotificationSettingsForm = ({ userConfig }: Props) => {
         onSubmit={form.handleSubmit((values) => saveSettings(values))}
         className="flex flex-col"
       >
-        <InstallAppSetting />
         {isAvailable && (
           <FormField
             control={form.control}
@@ -132,13 +131,18 @@ export const NotificationSettingsForm = ({ userConfig }: Props) => {
           />
         )}
 
-        {TOGGLES.map((name) => (
+        {TOGGLES.map((name, index) => (
           <FormField
             key={name}
             control={form.control}
             name={name}
             render={({ field }) => (
-              <FormItem className="flex flex-row items-center justify-between border-b py-6 first:pt-1">
+              <FormItem
+                className={cn(
+                  'flex flex-row items-center justify-between border-b py-6 first:pt-1',
+                  index === TOGGLES.length - 1 && 'border-b-0',
+                )}
+              >
                 <div className="space-y-0.5 pr-4">
                   <FormLabel>{t(`settings.names.${name}`)}</FormLabel>
                   <FormDescription>
@@ -158,7 +162,7 @@ export const NotificationSettingsForm = ({ userConfig }: Props) => {
           />
         ))}
 
-        <div className="flex justify-end pt-6">
+        <div className="flex justify-end">
           <Button
             type="submit"
             disabled={isPending || !form.formState.isDirty}

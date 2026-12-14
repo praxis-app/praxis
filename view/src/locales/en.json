@@ -18,6 +18,7 @@
     "remove": "Remove",
     "resizeChannelsPanel": "Resize channels panel",
     "resizeRightPanel": "Resize right panel",
+    "retry": "Retry",
     "save": "Save",
     "search": "Search",
     "submit": "Submit",
@@ -40,7 +41,9 @@
     "updateAvailable": "Update available",
     "updateAvailableDescription": "Get the latest version of Praxis.",
     "offline": "You're offline",
-    "offlineDescription": "Some features won't work until you reconnect."
+    "offlineDescription": "Some features won't work until you reconnect.",
+    "connectionLost": "Can't connect to Praxis",
+    "connectionLostDescription": "Check your internet connection. Praxis will reconnect automatically when you're back online."
   },
 
   "errors": {
@@ -1134,6 +1137,7 @@
     "descriptions": {
       "profileSection": "Update how you appear to others, including your name, photos, and bio.",
       "notificationSection": "Choose which notifications you receive across every server.",
+      "appSection": "Install Praxis on this device for quicker access.",
       "serverSection": "Manage settings for the current server, including proposals, invites, and roles.",
       "instanceSection": "Manage settings across the entire instance, including instance roles and servers.",
       "decisionMakingModel": "Choose from consensus, consent, or majority vote to determine how decisions are made in the server.",
@@ -1437,6 +1441,7 @@
       "instanceSettings": "Instance Settings"
     },
     "labels": {
+      "app": "App",
       "general": "General",
       "settings": "Manage Settings",
       "serverSettings": "Server settings",

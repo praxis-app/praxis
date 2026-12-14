@@ -1,5 +1,7 @@
 import {
   getCanPromptInstall,
+  isIos,
+  isStandalone,
   promptInstall,
   subscribeToInstallPrompt,
 } from '@/lib/pwa.utils';
@@ -10,5 +12,9 @@ export const useInstallPrompt = () => {
     subscribeToInstallPrompt,
     getCanPromptInstall,
   );
-  return { canPromptInstall, promptInstall };
+  const isInstalled = isStandalone();
+  const showIosHint = !isInstalled && !canPromptInstall && isIos();
+  const canInstall = !isInstalled && (canPromptInstall || showIosHint);
+
+  return { canInstall, canPromptInstall, showIosHint, promptInstall };
 };

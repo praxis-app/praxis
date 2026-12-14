@@ -1,21 +1,14 @@
 import { Button } from '@/components/ui/button';
 import { useInstallPrompt } from '@/hooks/use-install-prompt';
-import { isIos, isStandalone } from '@/lib/pwa.utils';
 import { useTranslation } from 'react-i18next';
 
 export const InstallAppSetting = () => {
-  const { canPromptInstall, promptInstall } = useInstallPrompt();
+  const { canPromptInstall, showIosHint, promptInstall } = useInstallPrompt();
   const { t } = useTranslation();
 
-  const showIosHint = !canPromptInstall && isIos();
-
-  if (isStandalone() || (!canPromptInstall && !showIosHint)) {
-    return null;
-  }
-
   return (
-    <div className="flex flex-row items-center justify-between border-b py-6 first:pt-1">
-      <div className="space-y-0.5 pr-4">
+    <div className="flex flex-row items-center justify-between gap-4">
+      <div className="space-y-0.5">
         <p className="text-sm font-medium">{t('settings.names.installApp')}</p>
         <p className="text-muted-foreground text-sm">
           {showIosHint
