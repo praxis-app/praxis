@@ -357,3 +357,11 @@ export const setAppBadge = (count: number) => {
     count > 0 ? navigator.setAppBadge(count) : navigator.clearAppBadge();
   void update.catch(() => undefined);
 };
+
+export const resetApp = async () => {
+  const cacheNames = await caches.keys();
+  await Promise.all(cacheNames.map((name) => caches.delete(name)));
+  const registration = await navigator.serviceWorker?.getRegistration();
+  await registration?.update().catch(() => undefined);
+  whenInterruptible(() => window.location.reload());
+};

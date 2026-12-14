@@ -16,6 +16,7 @@
     "previous": "Previous",
     "refresh": "Refresh",
     "remove": "Remove",
+    "reset": "Reset",
     "resizeChannelsPanel": "Resize channels panel",
     "resizeRightPanel": "Resize right panel",
     "retry": "Retry",
@@ -1132,7 +1133,8 @@
       "proposalNotificationsEnabled": "Proposals",
       "roleNotificationsEnabled": "Roles",
       "pushNotifications": "Push notifications",
-      "installApp": "Install app"
+      "installApp": "Install app",
+      "resetApp": "Reset app"
     },
     "descriptions": {
       "profileSection": "Update how you appear to others, including your name, photos, and bio.",
@@ -1156,6 +1158,7 @@
       "pushNotificationsBlocked": "Notifications are blocked for this site. Allow them in your browser settings to turn this on.",
       "installApp": "Add Praxis to this device so it opens like an app.",
       "installAppIos": "Tap Share, then Add to Home Screen to install Praxis and enable push notifications.",
+      "resetApp": "Clear cached files and reload Praxis if it isn't loading or updating correctly. You'll stay signed in.",
       "messageNotificationsEnabled": "Get notified when someone posts in a channel you've joined.",
       "replyNotificationsEnabled": "Get notified when someone replies to your messages or forum posts.",
       "proposalNotificationsEnabled": "Get notified about new proposals, votes on your proposals, their outcomes, and scheduled events.",

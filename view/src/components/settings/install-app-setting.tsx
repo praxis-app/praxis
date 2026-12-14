@@ -7,7 +7,7 @@ export const InstallAppSetting = () => {
   const { t } = useTranslation();
 
   return (
-    <div className="flex flex-row items-center justify-between gap-4">
+    <div className="flex flex-row items-center justify-between gap-4 py-6 first:pt-1 last:pb-1">
       <div className="space-y-0.5">
         <p className="text-sm font-medium">{t('settings.names.installApp')}</p>
         <p className="text-muted-foreground text-sm">

@@ -1,6 +1,7 @@
 import { api } from '@/client/api-client';
 import { TopNav } from '@/components/nav/top-nav';
 import { InstallAppSetting } from '@/components/settings/install-app-setting';
+import { ResetAppSetting } from '@/components/settings/reset-app-setting';
 import { NotificationSettingsForm } from '@/components/settings/notification-settings-form';
 import { UserSettingsSection } from '@/components/settings/user-settings-section';
 import { Container } from '@/components/ui/container';
@@ -70,15 +71,17 @@ export const UserSettings = () => {
           <UserProfileForm userProfile={profileData.user} me={meData.user} />
         </UserSettingsSection>
 
-        {canInstall && (
-          <UserSettingsSection
-            section={UserSettingsSections.App}
-            title={t('navigation.labels.app')}
-            description={t('settings.descriptions.appSection')}
-          >
-            <InstallAppSetting />
-          </UserSettingsSection>
-        )}
+        <UserSettingsSection
+          section={UserSettingsSections.App}
+          title={t('navigation.labels.app')}
+          description={t('settings.descriptions.appSection')}
+        >
+          <div className="flex flex-col divide-y">
+            {/* TODO: Add a theme setting */}
+            {canInstall && <InstallAppSetting />}
+            <ResetAppSetting />
+          </div>
+        </UserSettingsSection>
 
         <UserSettingsSection
           section={UserSettingsSections.Notifications}
