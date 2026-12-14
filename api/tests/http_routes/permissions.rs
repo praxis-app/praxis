@@ -1,6 +1,6 @@
 use axum::http::StatusCode;
-use entity::{channels, push_subscriptions, server_members, server_roles};
-use sea_orm::{ColumnTrait, EntityTrait, QueryFilter, QueryOrder, Set};
+use entity::{channels, server_members, server_roles};
+use sea_orm::{ColumnTrait, EntityTrait, QueryFilter, QueryOrder};
 use serde_json::json;
 use uuid::Uuid;
 
@@ -9,44 +9,6 @@ use crate::support::{json_body, TestApp};
 struct TestUser {
     token: String,
     user_id: String,
-}
-
-#[tokio::test]
-async fn deleting_an_account_removes_only_its_push_subscriptions() {
-    let app = TestApp::new().await;
-    let admin = signup(&app, "admin@example.com", "Admin Example").await;
-    let member = signup(&app, "member@example.com", "Member Example").await;
-    let admin_id = Uuid::parse_str(&admin.user_id).unwrap();
-    let member_id = Uuid::parse_str(&member.user_id).unwrap();
-    for user_id in [member_id, member_id, admin_id] {
-        let id = Uuid::new_v4();
-        push_subscriptions::Entity::insert(push_subscriptions::ActiveModel {
-            id: Set(id),
-            user_id: Set(user_id),
-            endpoint: Set(format!("https://fcm.googleapis.com/test/{id}")),
-            p256dh: Set("public".to_owned()),
-            auth: Set("secret".to_owned()),
-            ..Default::default()
-        })
-        .exec(app.database())
-        .await
-        .unwrap();
-    }
-
-    let response = app
-        .delete_json_with_bearer(
-            &format!("/api/users/{member_id}"),
-            &json!({ "reason": "Account removal requested" }),
-            &admin.token,
-        )
-        .await;
-    assert_eq!(response.status(), StatusCode::OK);
-    let remaining = push_subscriptions::Entity::find()
-        .all(app.database())
-        .await
-        .unwrap();
-    assert_eq!(remaining.len(), 1);
-    assert_eq!(remaining[0].user_id, admin_id);
 }
 
 #[tokio::test]

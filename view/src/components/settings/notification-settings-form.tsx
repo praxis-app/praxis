@@ -11,7 +11,6 @@ import {
 import { Switch } from '@/components/ui/switch';
 import { usePushNotifications } from '@/hooks/use-push-notifications';
 import { handleError } from '@/lib/error.utils';
-import { cn } from '@/lib/shared.utils';
 import {
   type UserConfigReq,
   type UserConfigRes,
@@ -131,18 +130,13 @@ export const NotificationSettingsForm = ({ userConfig }: Props) => {
           />
         )}
 
-        {TOGGLES.map((name, index) => (
+        {TOGGLES.map((name) => (
           <FormField
             key={name}
             control={form.control}
             name={name}
             render={({ field }) => (
-              <FormItem
-                className={cn(
-                  'flex flex-row items-center justify-between border-b py-6 first:pt-1',
-                  index === TOGGLES.length - 1 && 'border-b-0',
-                )}
-              >
+              <FormItem className="flex flex-row items-center justify-between border-b py-6 first:pt-1">
                 <div className="space-y-0.5 pr-4">
                   <FormLabel>{t(`settings.names.${name}`)}</FormLabel>
                   <FormDescription>
@@ -162,7 +156,7 @@ export const NotificationSettingsForm = ({ userConfig }: Props) => {
           />
         ))}
 
-        <div className="flex justify-end">
+        <div className="flex justify-end pt-6">
           <Button
             type="submit"
             disabled={isPending || !form.formState.isDirty}

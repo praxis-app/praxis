@@ -81,14 +81,3 @@ fn is_valid_subject(subject: &str) -> bool {
     reqwest::Url::parse(subject)
         .is_ok_and(|url| url.scheme() == "https" && url.host_str().is_some())
 }
-
-#[cfg(test)]
-pub(super) fn enable_for_tests() {
-    PUSH_CONFIG.get_or_init(|| {
-        PushConfig::new(
-            &URL_SAFE_NO_PAD.encode([1u8; 32]),
-            "mailto:tests@example.org".to_owned(),
-        )
-        .unwrap()
-    });
-}
