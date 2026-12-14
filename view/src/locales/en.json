@@ -1137,7 +1137,7 @@
     "descriptions": {
       "profileSection": "Update how you appear to others, including your name, photos, and bio.",
       "notificationSection": "Choose which notifications you receive across every server.",
-      "appSection": "Install Praxis on this device for quicker access.",
+      "appSection": "Manage how Praxis works on this device.",
       "serverSection": "Manage settings for the current server, including proposals, invites, and roles.",
       "instanceSection": "Manage settings across the entire instance, including instance roles and servers.",
       "decisionMakingModel": "Choose from consensus, consent, or majority vote to determine how decisions are made in the server.",

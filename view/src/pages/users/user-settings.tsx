@@ -70,6 +70,16 @@ export const UserSettings = () => {
           <UserProfileForm userProfile={profileData.user} me={meData.user} />
         </UserSettingsSection>
 
+        {canInstall && (
+          <UserSettingsSection
+            section={UserSettingsSections.App}
+            title={t('navigation.labels.app')}
+            description={t('settings.descriptions.appSection')}
+          >
+            <InstallAppSetting />
+          </UserSettingsSection>
+        )}
+
         <UserSettingsSection
           section={UserSettingsSections.Notifications}
           title={t('navigation.labels.notifications')}
@@ -80,16 +90,6 @@ export const UserSettings = () => {
             <NotificationSettingsForm userConfig={userConfigData.userConfig} />
           )}
         </UserSettingsSection>
-
-        {canInstall && (
-          <UserSettingsSection
-            section={UserSettingsSections.App}
-            title={t('navigation.labels.app')}
-            description={t('settings.descriptions.appSection')}
-          >
-            <InstallAppSetting />
-          </UserSettingsSection>
-        )}
       </Container>
     </>
   );
