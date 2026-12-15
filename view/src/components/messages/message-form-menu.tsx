@@ -1,3 +1,4 @@
+import { DecisionIcon } from '@/components/decisions/decision-icon';
 import { CreatePollForm } from '@/components/polls/create-poll-form';
 import { CreateProposalForm } from '@/components/polls/proposals/create-proposal-form/create-proposal-form';
 import {
@@ -17,8 +18,6 @@ import { Separator } from '@/components/ui/separator';
 import { VisuallyHidden } from '@radix-ui/react-visually-hidden';
 import { type ReactNode, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { LuListTodo } from 'react-icons/lu';
-import { MdPoll } from 'react-icons/md';
 
 interface Props {
   showMenu: boolean;
@@ -55,31 +54,31 @@ export const MessageFormMenu = ({
       <DropdownMenu open={showMenu} onOpenChange={setShowMenu}>
         <DropdownMenuTrigger
           aria-label={t('messages.actions.openMessageActions')}
-          className="bg-input/30 hover:bg-input/40 inline-flex size-11 cursor-pointer items-center justify-center rounded-full p-2 px-3 focus:outline-none [&_svg]:shrink-0"
+          className="decision-control inline-flex size-11 cursor-pointer items-center justify-center rounded-full p-2 px-3 [&_svg]:shrink-0"
           disabled={disabled}
         >
           {trigger}
         </DropdownMenuTrigger>
         <DropdownMenuContent
-          className="w-52"
+          className="bg-decision grid w-64 gap-3 rounded-3xl p-4"
           align="start"
           alignOffset={-1}
           side="top"
           sideOffset={20}
         >
           <DropdownMenuItem
-            className="text-md"
+            className="decision-control focus:bg-decision gap-3 rounded-2xl py-2 pl-3 font-semibold focus-visible:outline-2"
             onSelect={() => setShowProposalForm(true)}
           >
-            <LuListTodo className="text-foreground size-5" />
+            <DecisionIcon name="proposal" />
             {t('proposals.actions.create')}
           </DropdownMenuItem>
 
           <DropdownMenuItem
-            className="text-md"
+            className="decision-control focus:bg-decision gap-3 rounded-2xl py-2 pl-3 font-semibold focus-visible:outline-2"
             onSelect={() => setShowPollForm(true)}
           >
-            <MdPoll className="text-foreground size-5" />
+            <DecisionIcon name="poll" />
             {t('polls.actions.createPoll')}
           </DropdownMenuItem>
         </DropdownMenuContent>
@@ -91,7 +90,8 @@ export const MessageFormMenu = ({
           ref={proposalFormDialogContentRef}
         >
           <DialogHeader>
-            <DialogTitle className="text-2xl leading-tight font-medium">
+            <DialogTitle className="flex items-center gap-3 text-xl font-semibold tracking-tight">
+              <DecisionIcon name="proposal" className="size-12" />
               {t('proposals.headers.create')}
             </DialogTitle>
           </DialogHeader>
@@ -113,7 +113,10 @@ export const MessageFormMenu = ({
       <Dialog open={showPollForm} onOpenChange={setShowPollForm}>
         <DialogContent className="overflow-y-auto md:max-h-[90vh] md:w-xl">
           <DialogHeader className="pb-3.5">
-            <DialogTitle>{t('polls.headers.create')}</DialogTitle>
+            <DialogTitle className="flex items-center gap-3 text-xl font-semibold tracking-tight">
+              <DecisionIcon name="poll" className="size-12" />
+              {t('polls.headers.create')}
+            </DialogTitle>
           </DialogHeader>
           <VisuallyHidden>
             <DialogDescription className="text-center md:text-left">

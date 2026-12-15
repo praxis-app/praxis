@@ -128,7 +128,7 @@ export const ProposalContent = ({
         onOpenChange={setIsSettingsDialogOpen}
       />
 
-      {body && <FormattedText text={body} className="pt-1 pb-2" />}
+      {body && <FormattedText text={body} className="pb-1" />}
 
       {poll.images.length > 0 && (
         <AttachedImageList
@@ -177,7 +177,7 @@ export const ProposalContent = ({
         />
       </CardAction>
 
-      <Separator className="mt-5 mb-2.5" />
+      <Separator className="my-0.5" />
 
       <div
         className={cn(

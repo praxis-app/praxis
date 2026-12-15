@@ -50,7 +50,7 @@ interface DeviceSelectControlProps {
 }
 
 const controlButtonClassName =
-  'size-11 rounded-full bg-secondary text-secondary-foreground/85 hover:bg-secondary/70';
+  'size-11 rounded-full tactile bg-secondary text-secondary-foreground hover:bg-accent';
 
 const clearDocumentSelection = () => {
   window.getSelection()?.removeAllRanges();
@@ -117,7 +117,7 @@ const DeviceSelectControl = ({
       <SelectTrigger
         aria-label={label}
         className={cn(
-          'dark:hover:bg-secondary/70 text-secondary-foreground/85 hover:bg-secondary/70 data-placeholder:text-secondary-foreground/85 -mr-1.5 h-10 w-10 rounded-full border-0 bg-transparent px-2 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0 dark:bg-transparent [&>span]:sr-only',
+          'control-focus dark:hover:bg-secondary/70 text-secondary-foreground/85 hover:bg-secondary/70 data-placeholder:text-secondary-foreground/85 -mr-1.5 h-10 w-10 rounded-full border-0 bg-transparent px-2 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0 dark:bg-transparent [&>span]:sr-only [&>svg]:opacity-100',
           className,
         )}
       >
@@ -229,13 +229,14 @@ export const CallControls = ({
           <CallControlTooltip label={microphoneLabel}>
             <Button
               aria-label={microphoneLabel}
+              aria-pressed={isMicrophoneEnabled}
               onClick={toggleMicrophone}
               variant="ghost"
               size="icon"
               className={cn(
                 controlButtonClassName,
                 isMicrophoneEnabled &&
-                  'bg-primary! text-primary-foreground! hover:bg-primary/90! hover:text-primary-foreground!',
+                  'bg-primary! text-primary-foreground! hover:bg-primary! hover:text-primary-foreground!',
               )}
             >
               {isMicrophoneEnabled ? <LuMic /> : <LuMicOff />}
@@ -253,13 +254,14 @@ export const CallControls = ({
           <CallControlTooltip label={cameraLabel}>
             <Button
               aria-label={cameraLabel}
+              aria-pressed={isCameraEnabled}
               onClick={toggleCamera}
               variant="ghost"
               size="icon"
               className={cn(
                 controlButtonClassName,
                 isCameraEnabled &&
-                  'bg-primary! text-primary-foreground! hover:bg-primary/90! hover:text-primary-foreground!',
+                  'bg-primary! text-primary-foreground! hover:bg-primary! hover:text-primary-foreground!',
               )}
             >
               {isCameraEnabled ? <LuVideo /> : <LuVideoOff />}
@@ -295,9 +297,9 @@ export const CallControls = ({
           <Button
             aria-label={leaveCallLabel}
             onClick={onLeave}
-            variant="ghost"
+            variant="destructive"
             size="icon"
-            className="bg-destructive hover:bg-destructive/85 focus-visible:ring-destructive/20 dark:bg-destructive/60 dark:hover:bg-destructive/50 size-11 rounded-full text-white"
+            className="size-11 rounded-full"
           >
             <MdOutlineCallEnd />
           </Button>

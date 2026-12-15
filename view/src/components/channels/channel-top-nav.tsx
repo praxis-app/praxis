@@ -1,10 +1,11 @@
+import { DecisionIcon } from '@/components/decisions/decision-icon';
 import { useSearchPanel } from '@/hooks/use-search-panel';
 import { ChannelCallButton } from '@/components/calls/channel-call-button';
 import { ChannelDetailsDialogDesktop } from '@/components/channels/channel-details-dialog-desktop';
 import { ChannelDetailsDrawer } from '@/components/channels/channel-details-drawer';
 import { NavSheet } from '@/components/nav/nav-sheet';
 import { NotificationBell } from '@/components/notifications/notification-bell';
-import { SearchDialog } from '@/components/search/search-dialog';
+import { NavSearch } from '@/components/search/nav-search';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import {
@@ -20,10 +21,9 @@ import { truncate } from '@/lib/text.utils';
 import { useAppStore } from '@/store/app.store';
 import { type CallJoinPreferences, type JoinCallRes } from '@/types/call.types';
 import { type ChannelRes } from '@/types/channel.types';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { LuArrowLeft, LuListTodo } from 'react-icons/lu';
-import { MdChevronRight, MdForum, MdSearch, MdTag } from 'react-icons/md';
+import { LuArrowLeft } from 'react-icons/lu';
+import { MdChevronRight, MdForum, MdTag } from 'react-icons/md';
 
 interface Props {
   channel?: ChannelRes;
@@ -56,8 +56,6 @@ export const ChannelTopNav = ({
   isDecisionsPanelOpen,
   onToggleDecisionsPanel,
 }: Props) => {
-  const [isSearchOpen, setIsSearchOpen] = useState(false);
-
   const { isAppLoading } = useAppStore();
   const { isRegistered } = useAuthData();
 
@@ -72,11 +70,10 @@ export const ChannelTopNav = ({
     channel?.name || '',
     isDesktop ? 23 : 25,
   );
-  const searchLabel = t('actions.search');
   const ChannelIcon = channel?.channelType === 'forum' ? MdForum : MdTag;
 
   return (
-    <header className="flex h-13.75 items-center justify-between border-b border-[--color-border] px-2 md:pl-6">
+    <header className="@container flex h-13.75 items-center justify-between border-b border-[--color-border] px-2 md:pl-6">
       <div className="mr-1 flex flex-1 items-center gap-2.5">
         {!isDesktop && !isAppLoading && (
           <NavSheet
@@ -97,11 +94,9 @@ export const ChannelTopNav = ({
             <ChannelDetailsDrawer
               channel={channel}
               trigger={
-                <div className="flex flex-1 items-center text-[15px] font-medium select-none">
+                <div className="flex flex-1 items-center text-base font-semibold select-none">
                   <ChannelIcon className="text-muted-foreground m-1 mr-[0.3rem] size-5" />
-                  <div className="tracking-[0.015rem]">
-                    {truncatedChannelName}
-                  </div>
+                  <div className="tracking-tight">{truncatedChannelName}</div>
                   {!isDesktop && (
                     <MdChevronRight className="text-muted-foreground mt-[0.07rem] size-5" />
                   )}
@@ -164,7 +159,7 @@ export const ChannelTopNav = ({
                     variant="ghost"
                     size="icon"
                   >
-                    <LuListTodo className="size-5" />
+                    <DecisionIcon name="proposal" className="size-7" />
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent>{t('decisions.actions.panel')}</TooltipContent>
@@ -179,39 +174,7 @@ export const ChannelTopNav = ({
 
           <div className="flex items-center gap-0.5">
             <NotificationBell />
-            {isRegistered && (
-              <>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Button
-                      aria-label={searchLabel}
-                      aria-controls={isDesktop ? 'search-panel' : undefined}
-                      aria-expanded={
-                        isDesktop ? searchPanel.isOpen : isSearchOpen
-                      }
-                      onClick={() => {
-                        if (isDesktop) {
-                          if (searchPanel.isOpen) searchPanel.close();
-                          else searchPanel.open(channel?.id);
-                        } else {
-                          setIsSearchOpen(true);
-                        }
-                      }}
-                      variant="ghost"
-                      size="icon"
-                    >
-                      <MdSearch className="size-5" />
-                    </Button>
-                  </TooltipTrigger>
-                  <TooltipContent>{searchLabel}</TooltipContent>
-                </Tooltip>
-                <SearchDialog
-                  open={!isDesktop && isSearchOpen}
-                  onOpenChange={setIsSearchOpen}
-                  defaultChannelId={channel?.id}
-                />
-              </>
-            )}
+            {isRegistered && <NavSearch channelId={channel?.id} />}
           </div>
         </div>
       </TooltipProvider>

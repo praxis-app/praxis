@@ -150,6 +150,17 @@ export async function openCreateProposalDialog(page: Page) {
   await page.getByRole('menuitem', { name: 'Create proposal' }).click();
 }
 
+export async function chooseProposalAction(
+  scope: Locator,
+  page: Page,
+  name: string,
+) {
+  await scope.getByRole('button', { name: 'Action', exact: true }).click();
+  const picker = page.getByRole('dialog', { name: 'Choose an action' });
+  await picker.getByRole('button', { name, exact: true }).click();
+  await expect(picker).toBeHidden();
+}
+
 export async function selectRadixOption(
   scope: Locator,
   page: Page,
@@ -164,5 +175,5 @@ export function pollCard(page: Page, question: string) {
   return page
     .getByTestId('feed')
     .getByText(question)
-    .locator('xpath=ancestor::div[contains(@class, "rounded-md")][1]');
+    .locator('xpath=ancestor::div[@data-slot="card"][1]');
 }

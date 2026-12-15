@@ -2,7 +2,10 @@ import { SERVER_PERMISSION_KEYS } from '@/constants/role.constants';
 import { t } from '@/lib/shared.utils';
 import { type ServerRoleRes } from '@/types/role.types';
 import { type UserRes } from '@/types/user.types';
-import { POLL_ACTION_TYPE } from '@/constants/poll-action.constants';
+import {
+  POLL_ACTION_TYPE,
+  isAvailableProposalAction,
+} from '@/constants/poll-action.constants';
 import { POLL_BODY_MAX } from '@/constants/poll.constants';
 import * as zod from 'zod';
 import {
@@ -164,12 +167,7 @@ export const createProposalFormSchema = zod
     }
   })
   .refine(
-    (data) =>
-      data.action === 'general' ||
-      data.action === 'change-role' ||
-      data.action === 'change-settings' ||
-      data.action === 'plan-event' ||
-      data.action === 'test',
+    (data) => data.action !== '' && isAvailableProposalAction(data.action),
     {
       message: t('prompts.inDev'),
       path: ['action'],

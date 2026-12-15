@@ -12,6 +12,7 @@ import { VOTE_TYPES } from '@/constants/vote.constants';
 import { useAbility } from '@/hooks/use-ability';
 import { useAuthData } from '@/hooks/use-auth-data';
 import { useVotingDeadline } from '@/hooks/use-voting-deadline';
+import { cn } from '@/lib/shared.utils';
 import { wouldVoteRatifyProposal } from '@/lib/poll.utils';
 import { type ChannelRes } from '@/types/channel.types';
 import {
@@ -163,7 +164,14 @@ export const ProposalVoteButtons = ({
 
   return (
     <>
-      <div className="grid w-full min-w-0 grid-cols-2 gap-2 @lg:grid-cols-4">
+      <div
+        className={cn(
+          'decision-surface grid w-full min-w-0 gap-3 rounded-3xl p-3',
+          voteTypes.length === 3
+            ? 'grid-cols-1 @sm:grid-cols-3'
+            : 'grid-cols-2 @max-3xs:gap-2 @max-3xs:p-2 @xl:grid-cols-4',
+        )}
+      >
         {voteTypes.map((vote) => (
           <ProposalVoteButton
             key={vote}

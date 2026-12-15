@@ -8,10 +8,7 @@ import {
 import { getServerPermissionValuesMap } from '@/lib/role.utils';
 import { type ServerPermissionKeys } from '@/types/role.types';
 import { type UserRes } from '@/types/user.types';
-import {
-  type PollActionType,
-  type RoleAttributeChangeType,
-} from '@/types/poll-action.types';
+import { type RoleAttributeChangeType } from '@/types/poll-action.types';
 import { useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { useWizardContext } from '../../../../shared/wizard/wizard-hooks';
@@ -87,28 +84,6 @@ export const ProposalReviewStep = ({ isLoading }: WizardStepProps) => {
     : {};
 
   const { t } = useTranslation();
-
-  const getProposalActionLabel = (action: PollActionType | '') => {
-    if (action === 'general') {
-      return t('proposals.actionTypes.general');
-    }
-    if (action === 'change-role') {
-      return t('proposals.actionTypes.changeRole');
-    }
-    if (action === 'change-settings') {
-      return t('proposals.actionTypes.changeSettings');
-    }
-    if (action === 'create-role') {
-      return t('proposals.actionTypes.createRole');
-    }
-    if (action === 'plan-event') {
-      return t('proposals.actionTypes.planEvent');
-    }
-    if (action === 'test') {
-      return t('proposals.actionTypes.test');
-    }
-    return '';
-  };
 
   const getPermissionName = (name: ServerPermissionKeys | '') => {
     if (!name) {
@@ -194,18 +169,14 @@ export const ProposalReviewStep = ({ isLoading }: WizardStepProps) => {
           </Card>
         )}
 
-        <Card className="gap-2 py-4">
-          <CardHeader className="px-4 sm:px-5">
-            <CardTitle className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
-              {t('proposals.labels.actionType')}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="px-4 sm:px-5">
-            <p className="text-sm leading-relaxed">
-              {getProposalActionLabel(action)}
-            </p>
-          </CardContent>
-        </Card>
+        {action && (
+          <div className="decision-surface space-y-2 rounded-2xl px-5 py-4 text-sm">
+            <h3 className="font-semibold">
+              {t('proposals.headers.ifRatified')}
+            </h3>
+            <p>{t(`proposals.actionEffects.${action}`)}</p>
+          </div>
+        )}
 
         {action === 'change-role' && selectedServerRole && (
           <Card className="gap-3 py-5">

@@ -1,4 +1,7 @@
 (function () {
+  if (localStorage.getItem('praxis-transparency') === 'reduced') {
+    document.documentElement.dataset.transparency = 'reduced';
+  }
   const storedTheme = localStorage.getItem('praxis-theme');
   const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
   const isDark =

@@ -32,7 +32,7 @@ import {
 } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { BiSolidSend } from 'react-icons/bi';
+import { LuArrowUp } from 'react-icons/lu';
 import { MdAdd } from 'react-icons/md';
 import { TbMicrophoneFilled } from 'react-icons/tb';
 import { toast } from 'sonner';
@@ -579,7 +579,7 @@ export const MessageForm = ({
             />
           )}
 
-          <div className="bg-input/30 flex w-full items-center rounded-3xl px-2">
+          <div className="composer-field bg-background dark:bg-card @container flex w-full items-center rounded-3xl border px-2 shadow-(--floating-shadow)">
             <FormField
               control={control}
               name="body"
@@ -592,7 +592,7 @@ export const MessageForm = ({
                       : 'messages.placeholders.sendMessage',
                   )}
                   className={cn(
-                    'min-h-12 resize-none border-none bg-transparent py-3 shadow-none focus-visible:border-none focus-visible:ring-0 md:py-3.5 dark:bg-transparent',
+                    'min-h-12 resize-none border-none bg-transparent py-3 shadow-none focus-visible:border-none focus-visible:ring-0 md:py-3.5 @max-3xs:px-1 @max-3xs:placeholder:text-sm dark:bg-transparent',
                     isMessageSending && 'opacity-50',
                   )}
                   onKeyDown={handleInputKeyDown}
@@ -630,14 +630,16 @@ export const MessageForm = ({
                 e.preventDefault();
                 handleSendMessage();
               }}
-              className="bg-blurple-1 hover:bg-blurple-1 mx-0.5 size-10 rounded-full"
+              aria-label={t('messages.actions.send')}
+              className="mx-0.5 size-10 rounded-full"
               disabled={isDisabled()}
             >
-              <BiSolidSend className="ml-0.5 size-5 text-zinc-50" />
+              <LuArrowUp className="size-5" strokeWidth={2.5} />
             </Button>
           ) : (
             <Button
-              className="bg-input/30 hover:bg-input/40 size-11 rounded-full"
+              aria-label={t('messages.actions.voiceMessage')}
+              className="bg-secondary hover:bg-accent size-11 rounded-full"
               disabled={disabled}
               onClick={(e) => {
                 e.preventDefault();
