@@ -42,14 +42,12 @@ export const ProposalVoteButton = ({
 
   return (
     <Button
-      variant="outline"
+      variant="ghost"
       size="sm"
       className={cn(
-        'relative isolate col-span-1 overflow-hidden',
-        isDisabled && 'hover:bg-background dark:hover:bg-input/30 opacity-50',
-
-        // TUNE(vote-animations): Selected button background
-        isSelected && 'bg-primary/15!',
+        'decision-control tactile hover:bg-decision dark:hover:bg-decision relative isolate col-span-1 h-11 min-w-0 overflow-hidden rounded-full px-1 has-[>svg]:px-1 @max-3xs:gap-1 @max-3xs:text-xs',
+        isSelected && 'bg-foreground/10!',
+        isDisabled && 'cursor-default opacity-50',
       )}
       onPointerDown={handlePointerDown}
       onPointerUp={release}

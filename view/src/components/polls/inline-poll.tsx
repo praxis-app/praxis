@@ -1,3 +1,4 @@
+import { DecisionIcon } from '@/components/decisions/decision-icon';
 import { api } from '@/client/api-client';
 import { updateActiveDecisionCache } from '@/components/decisions/decisions-panel.utils';
 import { AttachedImageList } from '@/components/images/attached-image-list';
@@ -263,7 +264,7 @@ export const InlinePoll = ({
       onOpenThread={onOpenThread}
       canModerate={canModerateContent}
     >
-      <Card className="before:border-l-border relative max-w-full min-w-0 gap-3.5 rounded-md px-3 py-3.5 pt-2.5 before:absolute before:top-0 before:bottom-0 before:left-0 before:mt-[-0.025rem] before:mb-[-0.025rem] before:w-3 before:rounded-l-md before:border-l-3">
+      <Card className="relative max-w-full min-w-0 gap-3.5 rounded-2xl px-3 py-3.5 pt-2.5 shadow-(--floating-shadow)">
         {((onOpenThread && onCopyThreadLink) || canModerateContent) && (
           <PollMenu
             poll={poll}
@@ -276,10 +277,14 @@ export const InlinePoll = ({
 
         {poll.hiddenAt && <HiddenPollLabel stage={stage} />}
 
+        <div className="decision-caption flex items-center gap-1.5 text-sm font-medium">
+          <DecisionIcon name="poll" className="size-7" />
+          {t('polls.labels.poll')}
+        </div>
         {body && (
           <FormattedText
             text={body}
-            className={cn('pt-1 pb-2', onOpenThread && 'pr-8')}
+            className={cn('pb-1', onOpenThread && 'pr-8')}
           />
         )}
 
@@ -311,7 +316,12 @@ export const InlinePoll = ({
               control={form.control}
               name="selectedOptions"
               render={() => (
-                <FormItem className="space-y-2">
+                <FormItem
+                  className={cn(
+                    'gap-3',
+                    canSelectOption && 'decision-surface rounded-3xl p-3',
+                  )}
+                >
                   {options?.map((option) => {
                     const isSelected = selectedOptions.includes(option.id);
                     const votePercentage = getVotePercentage(option);
@@ -320,6 +330,7 @@ export const InlinePoll = ({
                       <div
                         key={option.id}
                         role="button"
+                        aria-pressed={canSelectOption ? isSelected : undefined}
                         aria-disabled={
                           !hasVoted && !isClosed && !canSelectOption
                         }
@@ -340,10 +351,11 @@ export const InlinePoll = ({
                         }}
                         className={cn(
                           'relative flex w-full min-w-0 items-center gap-3 overflow-hidden rounded-md border px-3 py-2.5 text-left transition-colors',
-                          isSelected
-                            ? 'border-primary bg-primary/10'
-                            : 'border-input bg-background',
-                          !isSelected && canSelectOption && 'hover:bg-accent',
+                          canSelectOption
+                            ? 'decision-control rounded-2xl'
+                            : isSelected
+                              ? 'border-primary bg-primary/10'
+                              : 'border-input bg-background',
                           isPending && 'cursor-not-allowed opacity-50',
                           canSelectOption && 'cursor-pointer',
                         )}
@@ -351,7 +363,7 @@ export const InlinePoll = ({
                         {(hasVoted || isClosed) && (
                           <div
                             className={cn(
-                              'absolute inset-y-0 left-0 transition-all duration-500 ease-out',
+                              'absolute inset-y-0 left-0 transition-all duration-500 ease-out motion-reduce:transition-none',
                               isSelected
                                 ? 'bg-primary/15'
                                 : 'bg-muted-foreground/10',
@@ -389,7 +401,7 @@ export const InlinePoll = ({
                             {isSelected ? (
                               <div
                                 className={cn(
-                                  'bg-primary text-primary-foreground flex size-5 items-center justify-center',
+                                  'bg-primary text-primary-foreground flex size-5 items-center justify-center forced-colors:bg-[HighlightText] forced-colors:text-[Highlight]',
                                   isMultipleChoice && !hasVoted
                                     ? 'rounded-sm'
                                     : 'rounded-full',

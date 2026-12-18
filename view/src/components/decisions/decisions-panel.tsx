@@ -1,3 +1,4 @@
+import { DecisionIcon } from '@/components/decisions/decision-icon';
 import { api } from '@/client/api-client';
 import { DecisionPanelItem } from '@/components/decisions/decision-panel-item';
 import { getActiveDecisionsQueryKey } from '@/components/decisions/decisions-panel.utils';
@@ -17,7 +18,6 @@ import {
 } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { LuListTodo } from 'react-icons/lu';
 import { MdClose, MdErrorOutline } from 'react-icons/md';
 
 const DECISIONS_PAGE_SIZE = 10;
@@ -123,7 +123,7 @@ export const DecisionsPanel = ({ isOpen, onClose }: Props) => {
         <aside
           id="active-decisions-panel"
           aria-label={t('decisions.headers.active')}
-          className="bg-background flex h-full min-w-0 flex-1 flex-col"
+          className="bg-decision flex h-full min-w-0 flex-1 flex-col"
         >
           <div className="flex h-13.75 shrink-0 items-center justify-between border-b px-4">
             <h2 className="font-semibold">{t('decisions.headers.active')}</h2>
@@ -140,7 +140,7 @@ export const DecisionsPanel = ({ isOpen, onClose }: Props) => {
 
           <div
             data-testid="active-decisions-list"
-            className="flex-1 overflow-y-auto p-3"
+            className="flex-1 overflow-y-auto p-4"
           >
             {decisionsQuery.isLoading && (
               <div className="text-muted-foreground flex h-full items-center justify-center text-sm">
@@ -172,7 +172,7 @@ export const DecisionsPanel = ({ isOpen, onClose }: Props) => {
 
             {decisionsQuery.isSuccess && decisions.length === 0 && (
               <div className="flex h-full -translate-y-10 flex-col items-center justify-center px-4 text-center">
-                <LuListTodo className="text-muted-foreground size-8" />
+                <DecisionIcon name="discussion" className="size-28" />
                 <p className="mt-3 font-medium">
                   {t('decisions.prompts.emptyTitle')}
                 </p>
@@ -183,7 +183,7 @@ export const DecisionsPanel = ({ isOpen, onClose }: Props) => {
             )}
 
             {decisionsQuery.isSuccess && decisions.length > 0 && (
-              <div className="space-y-2">
+              <div className="space-y-4">
                 {decisions.map((decision) => (
                   <DecisionPanelItem
                     key={decision.id}

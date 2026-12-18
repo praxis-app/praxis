@@ -1,0 +1,104 @@
+@theme inline {
+  --color-decision: var(--decision-surface);
+}
+
+@layer components {
+  :root {
+    --decision-surface: #edf0f5;
+    --decision-caption: #525866;
+    --decision-light: rgb(255 255 255 / 96%);
+    --decision-shade: rgb(73 88 117 / 21%);
+    --decision-edge: rgb(255 255 255 / 48%);
+  }
+
+  .dark {
+    --decision-surface: #282b32;
+    --decision-caption: #c0c4ce;
+    --decision-light: rgb(74 78 90 / 42%);
+    --decision-shade: rgb(7 9 14 / 56%);
+    --decision-edge: rgb(255 255 255 / 6%);
+  }
+
+  .decision-surface,
+  .decision-control {
+    background-color: var(--decision-surface);
+  }
+
+  .decision-caption {
+    color: var(--decision-caption);
+  }
+
+  .decision-control {
+    cursor: pointer;
+    border: 1px solid var(--decision-edge);
+    box-shadow:
+      -5px -5px 12px var(--decision-light),
+      5px 6px 13px var(--decision-shade);
+  }
+
+  .decision-control:not(:disabled, [aria-disabled='true']):is(
+      :active,
+      [aria-pressed='true'],
+      [data-state='open']
+    ),
+  .decision-well {
+    box-shadow:
+      inset 3px 3px 7px var(--decision-shade),
+      inset -3px -3px 7px var(--decision-light);
+  }
+
+  .decision-control[aria-pressed='true'] {
+    border-color: currentColor;
+  }
+
+  .decision-object {
+    filter: drop-shadow(0 5px 4px rgb(19 22 33 / 15%));
+  }
+
+  @media (hover: hover) {
+    .decision-control:not(
+        :disabled,
+        [aria-pressed='true'],
+        [aria-disabled='true']
+      ):hover {
+      border-color: color-mix(in srgb, currentColor 32%, transparent);
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) and (hover: hover) {
+    .decision-object {
+      transition: transform 180ms ease-out;
+    }
+
+    .decision-control:hover:not(:active, :disabled) .decision-object {
+      transform: translateY(-3px) rotate(-4deg);
+    }
+  }
+
+  @media (prefers-contrast: more), (forced-colors: active) {
+    .decision-control {
+      border-color: currentColor;
+      box-shadow: none;
+    }
+    .decision-caption {
+      color: inherit;
+    }
+    .decision-object {
+      filter: none;
+    }
+  }
+}
+
+.decision-control:focus-visible {
+  outline: 2px solid var(--control-focus);
+  outline-offset: 3px;
+}
+
+@media (forced-colors: active) {
+  .decision-control[aria-pressed='true'] {
+    box-shadow: none;
+    forced-color-adjust: none;
+    background-color: Highlight;
+    color: HighlightText;
+  }
+}

@@ -26,6 +26,7 @@ import {
   openCreatePollDialog,
   openCreateProposalDialog,
   pollCard,
+  chooseProposalAction,
   selectRadixOption,
   shortenNextPollDuration,
   voteViaApi,
@@ -100,6 +101,14 @@ test('authenticated user can create and vote in a poll', async ({
   await dialog
     .getByPlaceholder('What question do you want to ask?')
     .fill(question);
+  const answers = dialog
+    .getByRole('group', { name: 'Answers' })
+    .getByRole('textbox');
+  await expect(answers).toHaveCount(2);
+  const widths = await answers.evaluateAll((fields) =>
+    fields.map((field) => field.clientWidth),
+  );
+  expect(widths[0]).toBe(widths[1]);
   await dialog.getByPlaceholder('Answer 1').fill(options[0]);
   await dialog.getByPlaceholder('Answer 2').fill(options[1]);
   await dialog.getByRole('button', { name: 'Add another answer' }).click();
@@ -181,6 +190,49 @@ test('authenticated user can create and vote in a poll', async ({
   await expect(activeDecision.getByText(/^1\/\d+$/)).toBeVisible();
 });
 
+test('proposal action picker preserves the draft and selected action on Escape', async ({
+  context,
+  page,
+  request,
+}) => {
+  const server = await createTestServer(request);
+  await createAuthenticatedUser(
+    request,
+    context,
+    createTestUser('picker'),
+    server.inviteToken,
+  );
+  const chat = new ChatPage(page);
+  await chat.goto();
+  await chat.expectChannel('general');
+  await openCreateProposalDialog(page);
+
+  const dialog = page.getByRole('dialog', { name: 'Create a New Proposal' });
+  const trigger = dialog.getByRole('button', { name: 'Action', exact: true });
+  const draft = dialog.getByPlaceholder('Enter your proposal details...');
+  await draft.fill('Plant a community garden');
+  await chooseProposalAction(dialog, page, 'General decision');
+  await trigger.click();
+
+  const picker = page.getByRole('dialog', { name: 'Choose an action' });
+  await expect(
+    picker.getByRole('button', { name: 'General decision', pressed: true }),
+  ).toBeFocused();
+  await expect(
+    picker.getByRole('button', { name: 'Create role' }),
+  ).toBeDisabled();
+  await page.keyboard.press('Escape');
+  await expect(trigger).toBeFocused();
+  await expect(trigger).toContainText('General decision');
+  await chooseProposalAction(dialog, page, 'Test');
+  await expect(draft).toHaveValue('Plant a community garden');
+  await dialog.getByRole('button', { name: 'Next' }).click();
+  await expect(dialog.getByText('Step 2 of 2')).toBeVisible();
+  await expect(
+    dialog.getByText('Practice voting without making changes.'),
+  ).toBeVisible();
+});
+
 test('authenticated user can create a proposal with an image attachment', async ({
   context,
   page,
@@ -203,7 +255,7 @@ test('authenticated user can create a proposal with an image attachment', async 
   const dialog = page.getByRole('dialog', {
     name: 'Create a New Proposal',
   });
-  await selectRadixOption(dialog, page, 'Select an action type', 'Test');
+  await chooseProposalAction(dialog, page, 'Test');
   await dialog
     .getByPlaceholder('Enter your proposal details...')
     .fill(proposalBody);
@@ -915,16 +967,14 @@ test('anonymous user can create only allowed chat polls', async ({
   const proposalDialog = page.getByRole('dialog', {
     name: 'Create a New Proposal',
   });
-  await proposalDialog.getByRole('combobox').click();
-  await page.getByRole('option', { name: 'General decision' }).click();
+  await chooseProposalAction(proposalDialog, page, 'General decision');
   await expect(
     proposalDialog.getByText(
       'Anonymous users can only create test proposals. Please register to create other proposal types.',
     ),
   ).toBeVisible();
 
-  await proposalDialog.getByRole('combobox').click();
-  await page.getByRole('option', { name: 'Test' }).click();
+  await chooseProposalAction(proposalDialog, page, 'Test');
   await proposalDialog
     .getByPlaceholder('Enter your proposal details...')
     .fill(proposalBody);
@@ -983,7 +1033,7 @@ test('user can create and ratify a proposal to change a role', async ({
   await openCreateProposalDialog(page);
   const dialog = page.getByRole('dialog', { name: 'Create a New Proposal' });
 
-  await selectRadixOption(dialog, page, 'Select an action type', 'Change role');
+  await chooseProposalAction(dialog, page, 'Change role');
   await dialog
     .getByPlaceholder('Enter your proposal details...')
     .fill(proposalBody);
@@ -1131,12 +1181,7 @@ test('user can create and ratify a proposal to change server settings', async ({
 
   await openCreateProposalDialog(page);
   const dialog = page.getByRole('dialog', { name: 'Create a New Proposal' });
-  await selectRadixOption(
-    dialog,
-    page,
-    'Select an action type',
-    'Change settings',
-  );
+  await chooseProposalAction(dialog, page, 'Change settings');
   await dialog
     .getByPlaceholder('Enter your proposal details...')
     .fill(proposalBody);
@@ -2027,7 +2072,7 @@ test('vote progress separates participant approval from member-based quorum', as
 async function createTestProposal(page: Page, channelId: string, body: string) {
   await openCreateProposalDialog(page);
   const dialog = page.getByRole('dialog', { name: 'Create a New Proposal' });
-  await selectRadixOption(dialog, page, 'Select an action type', 'Test');
+  await chooseProposalAction(dialog, page, 'Test');
   await dialog.getByPlaceholder('Enter your proposal details...').fill(body);
   await dialog.getByRole('button', { name: 'Next' }).click();
 
@@ -2041,12 +2086,7 @@ async function createSettingsProposal(
 ) {
   await openCreateProposalDialog(page);
   const dialog = page.getByRole('dialog', { name: 'Create a New Proposal' });
-  await selectRadixOption(
-    dialog,
-    page,
-    'Select an action type',
-    'Change settings',
-  );
+  await chooseProposalAction(dialog, page, 'Change settings');
   await dialog.getByPlaceholder('Enter your proposal details...').fill(body);
   await dialog.getByRole('button', { name: 'Next' }).click();
 

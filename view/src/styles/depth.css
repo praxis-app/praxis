@@ -1,0 +1,98 @@
+@theme inline {
+  --color-control-edge: var(--control-edge);
+}
+
+:root {
+  --control-edge: #898989;
+  --control-focus: var(--foreground);
+  --floating-shadow: 0 2px 4px rgb(0 0 0 / 5%), 0 5px 16px rgb(0 0 0 / 8%);
+  --menu-shadow: 0 2px 6px rgb(0 0 0 / 6%), 0 8px 28px rgb(0 0 0 / 12%);
+}
+
+.dark {
+  --control-edge: #858585;
+  --floating-shadow: 0 2px 8px rgb(0 0 0 / 18%);
+  --menu-shadow: 0 8px 24px rgb(0 0 0 / 24%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tactile:not(:disabled, [aria-disabled='true']):active {
+    scale: 0.98;
+  }
+}
+
+:is(
+  .tactile,
+  .control-focus:not(.border-none),
+  [data-slot='switch'],
+  [data-slot='tabs-trigger']
+):focus-visible,
+.composer-field:has(textarea:focus-visible) {
+  outline: 2px solid var(--control-focus);
+  outline-offset: 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(
+    .tactile,
+    [data-slot='switch'],
+    [data-slot='switch-thumb'],
+    [data-slot='tabs-trigger']
+  ) {
+    transition: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce),
+  (prefers-contrast: more),
+  (forced-colors: active) {
+  .frosted {
+    background-color: var(--background);
+    backdrop-filter: none;
+  }
+}
+
+:where([data-transparency='reduced'], [data-effects='low']) .frosted {
+  background-color: var(--background);
+  backdrop-filter: none;
+}
+
+@media (prefers-contrast: more), (forced-colors: active) {
+  :root,
+  .dark {
+    --control-edge: currentColor;
+    --control-focus: var(--foreground);
+  }
+
+  .tactile {
+    background-image: none;
+    outline: 1px solid currentColor;
+    outline-offset: -1px;
+  }
+}
+
+@media (forced-colors: active) {
+  :root,
+  .dark {
+    --control-focus: Highlight;
+  }
+
+  .tactile[aria-disabled='true'] {
+    opacity: 1;
+    color: GrayText;
+  }
+
+  @layer base {
+    .tactile:is(:active, [aria-pressed='true']),
+    [data-slot='tabs-trigger'][data-state='active'] {
+      forced-color-adjust: none;
+      background-color: Highlight !important;
+      color: HighlightText !important;
+      border-color: Highlight;
+    }
+  }
+
+  [data-slot='switch-thumb'] {
+    background-color: ButtonText;
+  }
+}

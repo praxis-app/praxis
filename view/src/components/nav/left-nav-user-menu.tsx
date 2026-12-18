@@ -17,6 +17,7 @@ import {
 } from '../ui/dropdown-menu';
 import { UserAvatar } from '../users/user-avatar';
 import { UserProfileDrawer } from '../users/user-profile-drawer';
+import { ReduceTransparencyMenuItem } from './reduce-transparency-menu-item';
 import { InstallAppMenuItem } from './install-app-menu-item';
 
 export const LeftNavUserMenu = () => {
@@ -109,6 +110,7 @@ export const LeftNavUserMenu = () => {
           </DropdownMenuItem>
         )}
 
+        <ReduceTransparencyMenuItem />
         <InstallAppMenuItem canOpenSettings={!me.anonymous} />
 
         <Dialog open={showLogoutDialog} onOpenChange={setShowLogoutDialog}>

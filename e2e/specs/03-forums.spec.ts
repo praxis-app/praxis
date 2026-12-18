@@ -11,7 +11,7 @@ import {
   confirmRatifyingVote,
   makeProposalsRatifyWithOneAgreeVote,
   openCreateProposalDialog,
-  selectRadixOption,
+  chooseProposalAction,
 } from '../lib/polls';
 import { createTestServer } from '../lib/servers';
 import { ChatPage } from '../pages/chat.page';
@@ -137,12 +137,7 @@ test('user can move a text proposal to a forum, reply, vote, and see it ratified
   const createProposalDialog = page.getByRole('dialog', {
     name: 'Create a New Proposal',
   });
-  await selectRadixOption(
-    createProposalDialog,
-    page,
-    'Select an action type',
-    'Test',
-  );
+  await chooseProposalAction(createProposalDialog, page, 'Test');
   await createProposalDialog
     .getByPlaceholder('Enter your proposal details...')
     .fill(proposalBody);
@@ -360,12 +355,7 @@ test('user can turn a forum discussion into a ratified proposal', async ({
   const createProposalDialog = page.getByRole('dialog', {
     name: 'Create proposal from discussion',
   });
-  await selectRadixOption(
-    createProposalDialog,
-    page,
-    'Select an action type',
-    'Test',
-  );
+  await chooseProposalAction(createProposalDialog, page, 'Test');
   await createProposalDialog
     .getByPlaceholder('Enter your proposal details...')
     .fill(proposalBody);

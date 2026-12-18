@@ -32,10 +32,10 @@ interface Props {
 }
 
 const controlButtonClassName =
-  'size-12 rounded-full bg-secondary text-secondary-foreground/85 hover:bg-secondary/70';
+  'size-12 rounded-full tactile bg-secondary text-secondary-foreground hover:bg-accent';
 
 const activeControlButtonClassName =
-  'bg-primary! text-primary-foreground! hover:bg-primary/90! hover:text-primary-foreground!';
+  'bg-primary! text-primary-foreground! hover:bg-primary! hover:text-primary-foreground!';
 
 export const PreJoinScreen = ({
   channel,
@@ -181,6 +181,7 @@ export const PreJoinScreen = ({
                   <TooltipTrigger asChild>
                     <Button
                       aria-label={microphoneLabel}
+                      aria-pressed={audio.enabled}
                       className={cn(
                         controlButtonClassName,
                         audio.enabled && activeControlButtonClassName,
@@ -200,6 +201,7 @@ export const PreJoinScreen = ({
                   <TooltipTrigger asChild>
                     <Button
                       aria-label={cameraLabel}
+                      aria-pressed={video.enabled}
                       className={cn(
                         controlButtonClassName,
                         video.enabled && activeControlButtonClassName,

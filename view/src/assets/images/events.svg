@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="paper" x2=".7" y2="1">
+      <stop stop-color="#fff"/>
+      <stop offset=".7" stop-color="#fafafa"/>
+      <stop offset="1" stop-color="#e2e0df"/>
+    </linearGradient>
+    <linearGradient id="cover" x2=".2" y2="1">
+      <stop stop-color="#ff9986"/>
+      <stop offset=".4" stop-color="#ff5949"/>
+      <stop offset="1" stop-color="#d93326"/>
+    </linearGradient>
+    <linearGradient id="wire">
+      <stop stop-color="#474340"/>
+      <stop offset=".4" stop-color="#ecebea"/>
+      <stop offset="1" stop-color="#55514e"/>
+    </linearGradient>
+  </defs>
+  <g transform="rotate(-8 32 32)">
+    <rect x="8" y="13" width="50" height="45" rx="9" fill="#aaa6a2"/>
+    <rect x="7" y="11" width="50" height="44" rx="9" fill="#dedad6"/>
+    <rect x="6" y="9" width="50" height="43" rx="9" fill="url(#paper)" stroke="#211710" stroke-opacity=".12"/>
+    <path d="M6 24v-6q0-9 9-9h32q9 0 9 9v6z" fill="url(#cover)"/>
+    <path d="M19 15v-8m24 8v-8" stroke="#a43429" stroke-width="8" stroke-linecap="round"/>
+    <path d="M19 14V6m24 8V6" stroke="url(#wire)" stroke-width="6" stroke-linecap="round"/>
+    <path d="M19 33h.1m12 0h.1m12 0h.1M19 43h.1m12 0h.1" stroke="#514d4c" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="43" cy="43" r="4.5" fill="url(#cover)"/>
+  </g>
+</svg>

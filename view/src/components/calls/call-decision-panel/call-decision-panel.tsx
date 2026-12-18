@@ -1,3 +1,4 @@
+import { DecisionIcon } from '@/components/decisions/decision-icon';
 import { api } from '@/client/api-client';
 import { CreatePollForm } from '@/components/polls/create-poll-form';
 import { InlinePoll } from '@/components/polls/inline-poll';
@@ -23,9 +24,7 @@ import { type PubSubMessage } from '@/types/shared.types';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { LuListTodo } from 'react-icons/lu';
 import { MdClose } from 'react-icons/md';
-import { MdPoll } from 'react-icons/md';
 import { responseCount } from './call-decision-utils';
 
 interface NewPollPayload {
@@ -209,13 +208,21 @@ export const CallDecisionPanel = ({
 
       <Separator />
 
-      <div className="grid gap-2 p-3">
-        <Button onClick={() => setShowProposalForm(true)}>
-          <LuListTodo />
+      <div className="decision-surface grid gap-3 p-4">
+        <Button
+          variant="ghost"
+          className="decision-control hover:bg-decision h-12 rounded-2xl"
+          onClick={() => setShowProposalForm(true)}
+        >
+          <DecisionIcon name="proposal" />
           {t('proposals.actions.create')}
         </Button>
-        <Button variant="secondary" onClick={() => setShowPollForm(true)}>
-          <MdPoll />
+        <Button
+          variant="ghost"
+          className="decision-control hover:bg-decision h-12 rounded-2xl"
+          onClick={() => setShowPollForm(true)}
+        >
+          <DecisionIcon name="poll" />
           {t('polls.actions.createPoll')}
         </Button>
       </div>
@@ -226,7 +233,8 @@ export const CallDecisionPanel = ({
           ref={proposalFormDialogContentRef}
         >
           <DialogHeader>
-            <DialogTitle className="text-2xl leading-tight font-medium">
+            <DialogTitle className="flex items-center gap-3 text-xl font-semibold tracking-tight">
+              <DecisionIcon name="proposal" className="size-12" />
               {t('proposals.headers.create')}
             </DialogTitle>
           </DialogHeader>
@@ -255,7 +263,10 @@ export const CallDecisionPanel = ({
       <Dialog open={showPollForm} onOpenChange={setShowPollForm}>
         <DialogContent className="overflow-y-auto md:max-h-[90vh] md:w-xl">
           <DialogHeader className="pb-3.5">
-            <DialogTitle>{t('polls.headers.create')}</DialogTitle>
+            <DialogTitle className="flex items-center gap-3 text-xl font-semibold tracking-tight">
+              <DecisionIcon name="poll" className="size-12" />
+              {t('polls.headers.create')}
+            </DialogTitle>
           </DialogHeader>
           <DialogDescription className="sr-only">
             {t('polls.descriptions.create')}

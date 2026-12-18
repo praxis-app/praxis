@@ -7,6 +7,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { UserAvatar } from '@/components/users/user-avatar';
+import { ReduceTransparencyMenuItem } from './reduce-transparency-menu-item';
 import { InstallAppMenuItem } from '@/components/nav/install-app-menu-item';
 import { UserProfileDrawer } from '@/components/users/user-profile-drawer';
 import {
@@ -105,6 +106,7 @@ export const NavDropdown = ({ trigger }: Props) => {
           </DropdownMenuItem>
         )}
 
+        <ReduceTransparencyMenuItem />
         <InstallAppMenuItem
           canOpenSettings={!me.anonymous}
           onNavigate={() => setIsNavSheetOpen(false)}

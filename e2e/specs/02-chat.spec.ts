@@ -30,6 +30,7 @@ import {
   createTestServer,
   getServerBySlug,
 } from '../lib/servers';
+import { chooseProposalAction } from '../lib/polls';
 import { ChatPage } from '../pages/chat.page';
 import { NavigationPage } from '../pages/navigation.page';
 import { testTimeout } from '../lib/timeouts';
@@ -590,8 +591,7 @@ test('authenticated user can create and vote on an in-call proposal', async ({
     const proposalDialog = page.getByRole('dialog', {
       name: 'Create a New Proposal',
     });
-    await proposalDialog.getByRole('combobox').click();
-    await page.getByRole('option', { name: 'Test' }).click();
+    await chooseProposalAction(proposalDialog, page, 'Test');
     await proposalDialog
       .getByPlaceholder('Enter your proposal details...')
       .fill(proposalBody);
