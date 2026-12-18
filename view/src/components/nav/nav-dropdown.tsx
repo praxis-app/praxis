@@ -7,6 +7,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { UserAvatar } from '@/components/users/user-avatar';
+import { InstallAppMenuItem } from '@/components/nav/install-app-menu-item';
 import { UserProfileDrawer } from '@/components/users/user-profile-drawer';
 import {
   NavigationPaths,
@@ -103,6 +104,11 @@ export const NavDropdown = ({ trigger }: Props) => {
             {t('navigation.labels.userSettings')}
           </DropdownMenuItem>
         )}
+
+        <InstallAppMenuItem
+          canOpenSettings={!me.anonymous}
+          onNavigate={() => setIsNavSheetOpen(false)}
+        />
 
         <Dialog open={showLogoutDialog} onOpenChange={setShowLogoutDialog}>
           <DialogTrigger asChild>

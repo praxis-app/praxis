@@ -1,8 +1,11 @@
 (function () {
-  const theme =
-    localStorage.getItem('praxis-theme') ||
-    (window.matchMedia('(prefers-color-scheme: dark)').matches
-      ? 'dark'
-      : 'light');
-  document.documentElement.classList.toggle('dark', theme === 'dark');
+  const storedTheme = localStorage.getItem('praxis-theme');
+  const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const isDark =
+    storedTheme === 'dark' ||
+    ((!storedTheme || storedTheme === 'system') && prefersDark);
+  document.documentElement.classList.toggle('dark', isDark);
+  document
+    .querySelector('meta[name="theme-color"]')
+    ?.setAttribute('content', isDark ? '#1a1a1e' : '#ffffff');
 })();

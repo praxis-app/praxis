@@ -45,6 +45,7 @@ export enum NavigationPaths {
 export enum UserSettingsSections {
   Profile = 'profile',
   Notifications = 'notifications',
+  App = 'app',
 }
 
 export enum TruncationSizes {

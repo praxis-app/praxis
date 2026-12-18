@@ -567,6 +567,51 @@ fn shape_event_target(
     }
 }
 
+pub(super) fn server_relative_path(
+    target: &NotificationTargetResponse,
+) -> Option<String> {
+    if !target.available || target.kind == "server" {
+        return None;
+    }
+    if target.kind == "serverRole" {
+        return Some(String::new());
+    }
+    if target.kind == "event" {
+        if let Some(event_id) = &target.event_id {
+            return Some(format!("/events/{event_id}"));
+        }
+    }
+
+    let channel_path = format!("/c/{}", target.channel_id.as_ref()?);
+    if let Some(forum_post_id) = &target.forum_post_id {
+        let reply = match (&target.thread_root_id, &target.message_id) {
+            (Some(_), Some(message_id)) => format!("?reply={message_id}"),
+            _ => String::new(),
+        };
+        return Some(format!("{channel_path}/posts/{forum_post_id}{reply}"));
+    }
+    if let Some(thread_root_id) = &target.thread_root_id {
+        let mut params = vec![format!("thread={thread_root_id}")];
+        if let Some(message_id) = &target.message_id {
+            params.push(format!("reply={message_id}"));
+        }
+        if target.thread_root_kind == Some("poll") {
+            params.push("threadKind=poll".to_string());
+            params.push(format!("poll={thread_root_id}"));
+        } else {
+            params.push(format!("message={thread_root_id}"));
+        }
+        return Some(format!("{channel_path}?{}", params.join("&")));
+    }
+    if let Some(poll_id) = &target.poll_id {
+        return Some(format!("{channel_path}?poll={poll_id}"));
+    }
+    if let Some(message_id) = &target.message_id {
+        return Some(format!("{channel_path}?message={message_id}"));
+    }
+    Some(channel_path)
+}
+
 fn unavailable() -> NotificationTargetResponse {
     NotificationTargetResponse {
         kind: "unavailable",

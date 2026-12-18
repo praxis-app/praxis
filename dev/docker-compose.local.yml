@@ -1,0 +1,8 @@
+# Local override for docker-compose.yml, merged on top of it by `npm run docker:local`
+# Paths resolve from the repo root, where the first compose file lives
+services:
+  web:
+    build:
+      context: .
+      # Build from source like E2E instead of using the x86_64 prod artifacts
+      target: e2e

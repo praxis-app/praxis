@@ -11,7 +11,14 @@ import {
   useInfiniteQuery,
   useQueryClient,
 } from '@tanstack/react-query';
-import { useEffect, useEffectEvent, useMemo, useRef } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 
 interface FeedCursorParams {
   before?: string;
@@ -45,6 +52,12 @@ export const useFeedQuery = ({
   anchorId,
   fetchPage,
 }: Options) => {
+  const [syncedNewerHashes, setSyncedNewerHashes] = useState(
+    () => new Set<string>(),
+  );
+  const [newerSyncRequest, setNewerSyncRequest] = useState(0);
+  const [isSyncingNewer, setIsSyncingNewer] = useState(false);
+
   const queryClient = useQueryClient();
 
   const queryKey = useMemo(
@@ -133,18 +146,29 @@ export const useFeedQuery = ({
     });
   });
 
+  const shouldSyncNewer = enabled && !anchorId && hadCachedData;
+
   useEffect(() => {
-    if (
-      !enabled ||
-      anchorId ||
-      !hadCachedData ||
-      syncedQueryHashes.current.has(queryHash)
-    ) {
+    if (!shouldSyncNewer || syncedQueryHashes.current.has(queryHash)) {
       return;
     }
     syncedQueryHashes.current.add(queryHash);
-    void syncNewerItems();
-  }, [enabled, anchorId, hadCachedData, queryHash]);
+    void syncNewerItems().finally(() =>
+      setSyncedNewerHashes((hashes) => new Set(hashes).add(queryHash)),
+    );
+  }, [shouldSyncNewer, queryHash]);
+
+  const requestNewerSync = useCallback(() => {
+    setIsSyncingNewer(true);
+    setNewerSyncRequest((count) => count + 1);
+  }, []);
+
+  useEffect(() => {
+    if (!newerSyncRequest) {
+      return;
+    }
+    void syncNewerItems().finally(() => setIsSyncingNewer(false));
+  }, [newerSyncRequest]);
 
   const refetchFeed = query.refetch;
 
@@ -161,5 +185,15 @@ export const useFeedQuery = ({
     [query.data?.pages],
   );
 
-  return { ...query, feed, queryKey, isAnchored: !!anchorId };
+  const isCatchingUp =
+    isSyncingNewer || (shouldSyncNewer && !syncedNewerHashes.has(queryHash));
+
+  return {
+    ...query,
+    feed,
+    queryKey,
+    isAnchored: !!anchorId,
+    isCatchingUp,
+    requestNewerSync,
+  };
 };
