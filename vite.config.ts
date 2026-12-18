@@ -41,12 +41,13 @@ export default defineConfig(({ mode }) => {
         },
         manifest: {
           id: '/',
-          name: 'Praxis',
-          short_name: 'Praxis',
+          name: 'praxis',
+          short_name: 'praxis',
           description: 'Chat, collaborate, and make decisions together.',
           start_url: '/',
           scope: '/',
           display: 'standalone',
+          launch_handler: { client_mode: 'navigate-existing' },
           background_color: '#1a1a1e',
           theme_color: '#ffffff',
           icons: [
