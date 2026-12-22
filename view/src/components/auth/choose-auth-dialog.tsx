@@ -68,8 +68,9 @@ export const ChooseAuthDialog = ({ isOpen, setIsOpen, sendMessage }: Props) => {
     setIsOpen(false);
   };
 
+  // Anonymous sessions need an invite, even while SSO is on
   const isAnonymousUsersEnabled =
-    !!isAnonymousUsersEnabledData?.anonymousUsersEnabled;
+    !!inviteToken && !!isAnonymousUsersEnabledData?.anonymousUsersEnabled;
 
   const renderTitle = () => {
     if (isAnonymousUsersEnabledLoading) {

@@ -1,6 +1,7 @@
 import { api } from '@/client/api-client';
 import { NavigationPaths } from '@/constants/shared.constants';
 import { useMeQuery } from '@/hooks/use-me-query';
+import { useSsoStatusQuery } from '@/hooks/use-sso-status-query';
 import { useAuthStore } from '@/store/auth.store';
 import { useQuery } from '@tanstack/react-query';
 
@@ -31,11 +32,16 @@ export const useAuthData = ({
     refetchOnMount: false,
   });
 
+  const { data: ssoData, isLoading: isSsoLoading } = useSsoStatusQuery({
+    enabled: isAuthError,
+  });
+
   const me = meData?.user;
   const isAnon = !!me && me.anonymous === true;
   const isRegistered = !!me && me.anonymous === false;
   const isFirstUser = !!data?.isFirstUser;
   const isInvited = !!inviteToken;
+  const isSsoEnabled = !!ssoData?.enabled;
 
   const signUpPath =
     isFirstUser || !inviteToken
@@ -49,7 +55,7 @@ export const useAuthData = ({
     if (isLoggedIn) {
       return false;
     }
-    return isFirstUser || isInvited;
+    return isFirstUser || isInvited || isSsoEnabled;
   };
 
   return {
@@ -58,6 +64,8 @@ export const useAuthData = ({
     isInvited: !!inviteToken,
     isFirstUser: data?.isFirstUser,
     isFirstUserLoading,
+    isSsoEnabled,
+    isSsoLoading,
     showSignUp: getShowSignUp(),
     inviteToken,
     signUpPath,

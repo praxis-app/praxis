@@ -6,8 +6,11 @@ import { useAuthStore } from '@/store/auth.store';
 import { type UploadProgressHandler } from '@/types/api.types';
 import {
   type AuthRes,
+  type CompleteSsoReq,
   type LoginReq,
   type SignUpReq,
+  type SsoStatusRes,
+  type StartSsoRes,
 } from '@/types/auth.types';
 import {
   type CallArtifactRes,
@@ -132,6 +135,23 @@ class ApiClient {
 
   signUp = async (data: SignUpReq) => {
     const path = '/auth/signup';
+    return this.executeRequest<AuthRes>('post', path, {
+      data,
+    });
+  };
+
+  getSsoStatus = async () => {
+    const path = '/auth/sso';
+    return this.executeRequest<SsoStatusRes>('get', path);
+  };
+
+  startSso = async () => {
+    const path = '/auth/sso/start';
+    return this.executeRequest<StartSsoRes>('post', path);
+  };
+
+  completeSso = async (data: CompleteSsoReq) => {
+    const path = '/auth/sso/complete';
     return this.executeRequest<AuthRes>('post', path, {
       data,
     });

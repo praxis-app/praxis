@@ -42,6 +42,32 @@ To use the bundled LiveKit service:
 - proxy that LiveKit hostname to `127.0.0.1:${LIVEKIT_PORT}`; and
 - open the configured LiveKit RTC TCP and UDP ports.
 
+## Optional single sign-on
+
+People can log in through an OpenID Connect provider, such as Keycloak or
+Authentik, as well as with a password:
+
+- register Praxis at the provider as a confidential client that uses the
+  authorization code flow, with the redirect URL
+  `https://<your domain>/auth/sso/callback`;
+- set `OIDC_ISSUER_URL` to the issuer exactly as the provider's discovery
+  document gives it, including any trailing `/`;
+- set `OIDC_CLIENT_ID` and `OIDC_CLIENT_SECRET` to the client's credentials; and
+- set `OIDC_REDIRECT_URL` to the redirect URL registered at the provider.
+
+Someone's first login creates their account in the default server, without an
+invite. Everyone the provider lets log in to Praxis gets an account, so limit who
+can use it at the provider. Keycloak and Authentik let all their users in by
+default:
+
+- in Authentik, bind the groups or users that may use Praxis to its application;
+- in Keycloak, give the Praxis client its own browser login flow, which denies
+  access to users without a role that you choose. Check the role after the login
+  steps, not inside them, or people who are already logged in skip the check.
+
+A first login is never linked to an existing account with the same email. If a
+setting is missing or invalid, single sign-on stays off and the log says why.
+
 ## Updates
 
 ```bash

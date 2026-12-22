@@ -44,12 +44,18 @@ services:
       LIVEKIT_API_SECRET: secret
       VIDEO_CALLS_ENABLED: true
       STALE_CALL_CLEANUP_INTERVAL_SECONDS: 5
+      OIDC_ISSUER_URL: http://sso.localhost:37890/praxis
+      OIDC_CLIENT_ID: praxis
+      OIDC_CLIENT_SECRET: secret
+      OIDC_REDIRECT_URL: http://127.0.0.1:3210/auth/sso/callback
     depends_on:
       database:
         condition: service_healthy
       cache:
         condition: service_started
       livekit:
+        condition: service_started
+      sso:
         condition: service_started
 
   cache:
@@ -76,3 +82,17 @@ services:
       - '37881:37881'
       - '37882:37882/udp'
     command: --dev --bind 0.0.0.0
+
+  # An SSO provider that logs in any username with the claims a test gives it.
+  # The browser resolves *.localhost to this machine, and the web container
+  # needs the alias to reach the provider at the same address
+  sso:
+    image: ghcr.io/navikt/mock-oauth2-server:8.1.0
+    environment:
+      SERVER_PORT: 37890
+    ports:
+      - '37890:37890'
+    networks:
+      default:
+        aliases:
+          - sso.localhost
