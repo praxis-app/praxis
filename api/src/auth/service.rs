@@ -1,6 +1,8 @@
 use axum::http::StatusCode;
 use jsonwebtoken::{encode, EncodingKey, Header};
-use sea_orm::{prelude::Uuid, DatabaseConnection, TransactionTrait};
+use sea_orm::{
+    prelude::Uuid, DatabaseConnection, DatabaseTransaction, TransactionTrait,
+};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use super::{
@@ -44,9 +46,33 @@ pub(super) async fn signup(
     database: &DatabaseConnection,
     payload: SignupRequest,
 ) -> AppResult<UserRecord> {
-    let is_first_user = users::is_first_user(database).await?;
     let signup = validate_signup(payload)?;
-    let invite = match signup.invite_token.as_deref() {
+    let password_hash = password_auth::generate_hash(signup.password);
+    let (transaction, user) = create_account(
+        database,
+        Some(signup.email),
+        signup.name,
+        Some(password_hash),
+        signup.invite_token.as_deref(),
+    )
+    .await?;
+    transaction.commit().await.map_err(internal_error)?;
+
+    Ok(user)
+}
+
+/// Creates a user along with their memberships and first roles. The transaction
+/// is returned open, so the caller can save more with the account before
+/// committing it
+pub(super) async fn create_account(
+    database: &DatabaseConnection,
+    email: Option<String>,
+    name: String,
+    password_hash: Option<String>,
+    invite_token: Option<&str>,
+) -> AppResult<(DatabaseTransaction, UserRecord)> {
+    let is_first_user = users::is_first_user(database).await?;
+    let invite = match invite_token {
         Some(invite_token) => Some(
             crate::invites::service::get_invite_by_token(
                 database,
@@ -56,7 +82,6 @@ pub(super) async fn signup(
         ),
         None => None,
     };
-    let password_hash = password_auth::generate_hash(signup.password);
     let server_id = match &invite {
         Some(invite) => invite.server_id,
         None => servers::default_server_id(database)
@@ -66,19 +91,14 @@ pub(super) async fn signup(
 
     let transaction = database.begin().await.map_err(internal_error)?;
 
-    if let Some(invite_token) = signup.invite_token.as_deref() {
+    if let Some(invite_token) = invite_token {
         crate::invites::service::redeem_invite(&transaction, invite_token)
             .await?;
     }
 
-    let user = users::create_user(
-        &transaction,
-        signup.email,
-        signup.name,
-        password_hash,
-    )
-    .await
-    .map_err(map_create_user_error)?;
+    let user = users::create_user(&transaction, email, name, password_hash)
+        .await
+        .map_err(map_create_user_error)?;
 
     servers::add_member_to_server(&transaction, server_id, user.id)
         .await
@@ -107,9 +127,7 @@ pub(super) async fn signup(
         .map_err(internal_error)?;
     }
 
-    transaction.commit().await.map_err(internal_error)?;
-
-    Ok(user)
+    Ok((transaction, user))
 }
 
 pub(super) async fn create_anon_session(
