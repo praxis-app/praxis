@@ -83,6 +83,26 @@ Changes happen through pull requests, following
 6. Work with the maintainers to address review feedback. Ask questions when
    anything is unclear, and update the pull request as needed.
 
+## AI-assisted contributions
+
+You're welcome to use AI tools when contributing to Praxis. As you work,
+keep secrets and private user data out of any prompts or files you share
+with those tools.
+
+You're responsible for the code, tests, and documentation you submit, whether
+you wrote them yourself or used AI to help. As you review the full diff,
+remove anything unrelated to the issue and make sure you can explain how
+your solution works and why you chose it.
+
+Whenever possible, verify the intended behavior with end-to-end (E2E) tests.
+If E2E coverage is impractical or a poor fit, use unit or integration tests
+instead. Run the relevant checks below and note in your PR which checks you
+couldn't run and why.
+
+If AI helped shape your approach or wrote a substantial part of the change,
+include a brief description of its role so reviewers understand how you used
+it. You can leave out routine autocomplete and spelling fixes.
+
 ## Checks
 
 Run the checks relevant to your change. Those checks should pass before a
