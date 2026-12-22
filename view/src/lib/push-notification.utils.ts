@@ -30,7 +30,7 @@ interface NotificationClients {
     type: 'window';
     includeUncontrolled: boolean;
   }) => Promise<readonly NotificationWindow[]>;
-  openWindow: (url: string) => Promise<unknown>;
+  openWindow: (url: string) => Promise<NotificationWindow | null>;
 }
 
 const readPayload = (readJson: () => unknown): PushPayload => {
@@ -93,15 +93,15 @@ const requestRoute = (
   path: string,
   timeoutMs: number,
 ) =>
-  new Promise<boolean>((resolve) => {
+  new Promise<boolean | undefined>((resolve) => {
     const channel = new MessageChannel();
     let timer: ReturnType<typeof setTimeout> | undefined = undefined;
-    const finish = (accepted: boolean) => {
+    const finish = (accepted?: boolean) => {
       clearTimeout(timer);
       channel.port1.close();
       resolve(accepted);
     };
-    timer = setTimeout(() => finish(false), timeoutMs);
+    timer = setTimeout(() => finish(), timeoutMs);
     channel.port1.onmessage = (event) => finish(event.data?.accepted === true);
     target.postMessage({ type: NOTIFICATION_ROUTE_MESSAGE, path }, [
       channel.port2,
@@ -121,26 +121,33 @@ export const openNotificationTarget = async (
   });
   const windowCount = windows.length;
 
-  const existing = windows.find((client) => client.url === url);
-  if (existing) {
-    await existing.focus();
-    return { windowCount, action: 'focused' };
-  }
-
-  const candidate = windows.find((client) => client.focused) ?? windows[0];
+  const candidate =
+    windows.find((client) => client.url === url) ??
+    windows.find((client) => client.focused) ??
+    windows[0];
   const { pathname, search, hash } = new URL(url);
-  if (
-    candidate &&
-    (await requestRoute(
-      candidate,
-      `${pathname}${search}${hash}`,
-      replyTimeoutMs,
-    ))
-  ) {
-    await candidate.focus();
-    return { windowCount, action: 'routed' };
+  const route = async (client: NotificationWindow) => {
+    const send = () =>
+      requestRoute(client, pathname + search + hash, replyTimeoutMs);
+    return (await send()) ?? (await send());
+  };
+
+  if (candidate) {
+    const focused = await candidate.focus().then(
+      () => true,
+      () => false,
+    );
+    if (focused && candidate.url === url) {
+      return { windowCount, action: 'focused' };
+    }
+    if (focused && (await route(candidate))) {
+      return { windowCount, action: 'routed' };
+    }
   }
 
   const opened = await clients.openWindow(url);
+  if (opened && opened.url !== url && (await route(opened))) {
+    return { windowCount, action: 'routed' };
+  }
   return { windowCount, action: 'opened', openWindowFailed: !opened };
 };
