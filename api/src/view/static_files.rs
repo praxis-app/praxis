@@ -61,7 +61,8 @@ async fn frontend_fallback(uri: Uri, frontend_dist: PathBuf) -> Response {
     };
 
     if candidate_path.is_file() {
-        return serve_file(candidate_path, StatusCode::OK).await;
+        return serve_file(&frontend_dist, candidate_path, StatusCode::OK)
+            .await;
     }
 
     if Path::new(request_path.trim_start_matches('/'))
@@ -71,7 +72,12 @@ async fn frontend_fallback(uri: Uri, frontend_dist: PathBuf) -> Response {
         return StatusCode::NOT_FOUND.into_response();
     }
 
-    serve_file(frontend_dist.join("index.html"), StatusCode::OK).await
+    serve_file(
+        &frontend_dist,
+        frontend_dist.join("index.html"),
+        StatusCode::OK,
+    )
+    .await
 }
 
 fn frontend_request_path(
@@ -99,11 +105,18 @@ fn frontend_request_path(
     Some(resolved)
 }
 
-async fn serve_file(path: PathBuf, status: StatusCode) -> Response {
+async fn serve_file(
+    frontend_dist: &Path,
+    path: PathBuf,
+    status: StatusCode,
+) -> Response {
     match tokio::fs::read(&path).await {
         Ok(contents) => Response::builder()
             .status(status)
-            .header(header::CACHE_CONTROL, cache_control_for_path(&path))
+            .header(
+                header::CACHE_CONTROL,
+                cache_control_for_path(frontend_dist, &path),
+            )
             .header(
                 header::CONTENT_TYPE,
                 mime_guess::from_path(&path)
@@ -129,12 +142,58 @@ async fn serve_file(path: PathBuf, status: StatusCode) -> Response {
     }
 }
 
-fn cache_control_for_path(path: &Path) -> &'static str {
-    if path.components().any(|component| {
-        matches!(component, Component::Normal(segment) if segment == "assets")
-    }) {
+fn cache_control_for_path(frontend_dist: &Path, path: &Path) -> &'static str {
+    let is_hashed_asset = path
+        .strip_prefix(frontend_dist)
+        .ok()
+        .and_then(|relative_path| relative_path.components().next())
+        .is_some_and(|component| {
+            matches!(component, Component::Normal(segment) if segment == "assets")
+        });
+
+    if is_hashed_asset {
         IMMUTABLE_CACHE_CONTROL
     } else {
         REVALIDATE_CACHE_CONTROL
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn cache_policy_ignores_assets_in_dist_dir_location() {
+        let frontend_dist = env::temp_dir()
+            .join(format!("praxis-static-{}", std::process::id()))
+            .join("assets")
+            .join("praxis");
+        std::fs::create_dir_all(frontend_dist.join("assets")).unwrap();
+        for file in ["index.html", "sw.js", "assets/index-abc.js"] {
+            std::fs::write(frontend_dist.join(file), "").unwrap();
+        }
+
+        let cache_control = |uri: &'static str| {
+            let frontend_dist = frontend_dist.clone();
+            async move {
+                frontend_fallback(Uri::from_static(uri), frontend_dist)
+                    .await
+                    .headers()[header::CACHE_CONTROL]
+                    .to_str()
+                    .unwrap()
+                    .to_owned()
+            }
+        };
+
+        assert_eq!(cache_control("/").await, REVALIDATE_CACHE_CONTROL);
+        assert_eq!(cache_control("/sw.js").await, REVALIDATE_CACHE_CONTROL);
+        assert_eq!(
+            cache_control("/servers/abc").await,
+            REVALIDATE_CACHE_CONTROL
+        );
+        assert_eq!(
+            cache_control("/assets/index-abc.js").await,
+            IMMUTABLE_CACHE_CONTROL
+        );
     }
 }
