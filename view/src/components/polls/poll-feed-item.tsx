@@ -42,7 +42,7 @@ export const PollFeedItem = ({
       tabIndex={-1}
       className={cn(
         FOCUS_HIGHLIGHT_TARGET_CLASS_NAME,
-        '-mx-2 flex min-w-0 scroll-m-3 gap-4 rounded-lg px-2 pt-1 focus:outline-none',
+        '@container -mx-2 grid min-w-0 scroll-m-3 grid-cols-[auto_minmax(0,1fr)] gap-x-3 rounded-lg px-2 pt-1 focus:outline-none',
       )}
     >
       <UserProfileDrawer
@@ -50,34 +50,34 @@ export const PollFeedItem = ({
         userId={user.id}
         me={me}
         trigger={
-          <button className="shrink-0 cursor-pointer self-start">
+          <button className="cursor-pointer self-start @md:row-span-2 @md:mr-1">
             <UserAvatar
               name={name}
               userId={user.id}
               imageId={user.profilePicture?.id}
-              className="mt-0.5"
+              className="size-8 @md:mt-0.5 @md:size-10"
             />
           </button>
         }
       />
 
-      <div className="max-w-full min-w-0 flex-1">
-        <div className="flex min-w-0 items-center gap-1.5 pb-1">
-          <UserProfileDrawer
-            name={truncatedName}
-            userId={user.id}
-            me={me}
-            trigger={
-              <button className="cursor-pointer font-medium">
-                {truncatedName}
-              </button>
-            }
-          />
-          <div className="text-muted-foreground text-sm">
-            {timeAgo(poll.createdAt)}
-          </div>
+      <div className="flex min-w-0 items-center gap-1.5 @md:pb-1">
+        <UserProfileDrawer
+          name={truncatedName}
+          userId={user.id}
+          me={me}
+          trigger={
+            <button className="cursor-pointer font-medium">
+              {truncatedName}
+            </button>
+          }
+        />
+        <div className="text-muted-foreground text-sm">
+          {timeAgo(poll.createdAt)}
         </div>
+      </div>
 
+      <div className="col-span-2 mt-2 min-w-0 @md:col-span-1 @md:mt-0">
         {concealed ? (
           <RemovedContentNotice
             label={t(

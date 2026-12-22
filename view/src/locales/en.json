@@ -317,6 +317,7 @@
 
   "proposals": {
     "labels": {
+      "step": "Step {{current}} of {{total}}",
       "actionType": "Action",
       "active": "Active",
       "body": "Proposal",
@@ -376,6 +377,8 @@
     },
     "headers": {
       "availableRoles": "Available Roles",
+      "chooseAction": "Choose an action",
+      "ifRatified": "If ratified",
       "basicInfo": "Basic Information",
       "create": "Create a New Proposal",
       "currentRoleInfo": "Current Role Information",
@@ -419,6 +422,7 @@
     "descriptions": {
       "actionType": "The type of change or decision this proposal represents.",
       "changeSettings": "Choose the server settings this proposal should change.",
+      "chooseAction": "What should happen if the group ratifies this proposal?",
       "basicInfoDescription": "Provide the basic details for your proposal",
       "body": "Enter your proposal",
       "create": "Submit a proposal to discuss and vote on.",
@@ -444,6 +448,14 @@
       "confirmBlockingVote": "A blocking vote prevents this proposal from ratifying. Only continue if you intend to stop the proposal from passing.",
       "confirmRatifyingVote": "Based on the current vote count, this vote is likely to ratify the proposal and put its action into effect.",
       "planEvent": "Set the event details and choose at least one host. The event will be automatically created if this proposal passes."
+    },
+    "actionEffects": {
+      "general": "Record a group decision.",
+      "change-settings": "Update server settings.",
+      "change-role": "Edit a role or its members.",
+      "create-role": "In development",
+      "plan-event": "Put an event on the calendar.",
+      "test": "Practice voting without making changes."
     },
     "actionTypes": {
       "changeRole": "Change role",
@@ -601,6 +613,7 @@
     },
     "actions": {
       "addAnswer": "Add another answer",
+      "removeAnswer": "Remove answer {{number}}",
       "createPoll": "Create poll",
       "openMenu": "Open poll menu",
       "vote": "Vote",
@@ -616,6 +629,8 @@
 
   "messages": {
     "actions": {
+      "send": "Send message",
+      "voiceMessage": "Voice message",
       "sendAnonymous": "Send anonymously",
       "dismissMessage": "Dismiss message",
       "openMessageActions": "Open message actions",
@@ -1461,6 +1476,7 @@
       "events": "Events",
       "notifications": "Notifications",
       "profile": "Profile",
+      "reduceTransparency": "Reduce transparency",
       "userSettings": "Settings",
       "users": "User Accounts"
     },

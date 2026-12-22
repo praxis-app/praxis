@@ -1,3 +1,4 @@
+import { DecisionIcon } from '@/components/decisions/decision-icon';
 import { api } from '@/client/api-client';
 import { CreateProposalForm } from '@/components/polls/proposals/create-proposal-form/create-proposal-form';
 import { Button } from '@/components/ui/button';
@@ -27,7 +28,6 @@ import { type CreatePollReq } from '@/types/poll.types';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { LuListTodo } from 'react-icons/lu';
 import {
   MdDeleteOutline,
   MdLockOpen,
@@ -142,7 +142,7 @@ export const ForumPostMenu = ({
           )}
           {showCreateProposalButton && (
             <DropdownMenuItem onSelect={() => setIsCreateOpen(true)}>
-              <LuListTodo />
+              <DecisionIcon name="proposal" />
               {t('forums.actions.createProposalFromDiscussion')}
             </DropdownMenuItem>
           )}

@@ -218,51 +218,62 @@ export const CreatePollForm = ({ channelId, callId, onSuccess }: Props) => {
         />
 
         <div className="space-y-0.5">
-          <div className="space-y-3">
-            <FormLabel>{t('polls.labels.answers')}</FormLabel>
-            {fields.map((field, index) => (
-              <FormField
-                key={field.id}
-                control={form.control}
-                name={`options.${index}.value`}
-                render={({ field: inputField }) => (
-                  <FormItem>
-                    <div className="flex items-center gap-2">
-                      <FormControl>
-                        <Input
-                          placeholder={t('polls.placeholders.answer', {
-                            number: index + 1,
-                          })}
-                          {...inputField}
-                        />
-                      </FormControl>
-                      {fields.length > MIN_OPTIONS && (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => handleRemoveOption(index)}
-                          className="shrink-0"
-                        >
-                          <LuX className="size-4" />
-                        </Button>
-                      )}
-                    </div>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            ))}
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={handleAddOption}
-              className="mt-2"
-            >
-              <LuPlus className="mr-1 size-4" />
-              {t('polls.actions.addAnswer')}
-            </Button>
+          <div className="decision-surface rounded-3xl p-4">
+            <fieldset className="min-w-0 space-y-3">
+              <legend className="text-sm font-medium">
+                {t('polls.labels.answers')}
+              </legend>
+              {fields.map((field, index) => (
+                <FormField
+                  key={field.id}
+                  control={form.control}
+                  name={`options.${index}.value`}
+                  render={({ field: inputField }) => (
+                    <FormItem>
+                      <div className="flex items-center gap-2">
+                        <FormControl>
+                          <Input
+                            className="decision-well bg-decision dark:bg-decision h-11 rounded-2xl"
+                            aria-label={t('polls.placeholders.answer', {
+                              number: index + 1,
+                            })}
+                            placeholder={t('polls.placeholders.answer', {
+                              number: index + 1,
+                            })}
+                            {...inputField}
+                          />
+                        </FormControl>
+                        {fields.length > MIN_OPTIONS && (
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            aria-label={t('polls.actions.removeAnswer', {
+                              number: index + 1,
+                            })}
+                            onClick={() => handleRemoveOption(index)}
+                            className="shrink-0"
+                          >
+                            <LuX className="size-4" />
+                          </Button>
+                        )}
+                      </div>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              ))}
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={handleAddOption}
+                className="decision-control hover:bg-decision dark:hover:bg-decision h-10 w-full rounded-full"
+              >
+                <LuPlus className="mr-1 size-4" />
+                {t('polls.actions.addAnswer')}
+              </Button>
+            </fieldset>
           </div>
 
           <FormField
@@ -271,7 +282,7 @@ export const CreatePollForm = ({ channelId, callId, onSuccess }: Props) => {
             render={({ field }) => (
               <FormItem>
                 {field.value.length > 0 && (
-                  <FormLabel className="mt-2">
+                  <FormLabel className="decision-control hover:bg-decision dark:hover:bg-decision h-10 w-full rounded-full">
                     {t('images.labels.attachedImages')}
                   </FormLabel>
                 )}

@@ -18,6 +18,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { validateImageInput } from '@/lib/image.utilts';
+import { ProposalSteps } from './proposal-steps';
 import { Wizard } from '../../../shared/wizard/wizard';
 import { ProposalDetailsStep } from './create-proposal-form-steps/proposal-details-step';
 import { ProposalReviewStep } from './create-proposal-form-steps/proposal-review-step';
@@ -564,21 +565,30 @@ export const CreateProposalForm = ({
   };
 
   return (
-    <Wizard
-      form={form}
-      steps={steps}
-      currentStep={currentStep}
-      context={{
-        selectedServerRole: serverRoleData?.serverRole,
-        usersEligibleForServerRole: eligibleUsersData?.users,
-        serverConfig: serverConfigData?.serverConfig,
-        proposedServerConfig,
-        serverMembers: serverMembersData?.users,
-      }}
-      onNext={handleNext}
-      onPrevious={handlePrevious}
-      onSubmit={handleSubmit}
-      isSubmitting={isPending}
-    />
+    <div className="space-y-5">
+      {actionType && currentStep > 0 && (
+        <ProposalSteps
+          action={actionType}
+          current={currentStep + 1}
+          total={steps.length}
+        />
+      )}
+      <Wizard
+        form={form}
+        steps={steps}
+        currentStep={currentStep}
+        context={{
+          selectedServerRole: serverRoleData?.serverRole,
+          usersEligibleForServerRole: eligibleUsersData?.users,
+          serverConfig: serverConfigData?.serverConfig,
+          proposedServerConfig,
+          serverMembers: serverMembersData?.users,
+        }}
+        onNext={handleNext}
+        onPrevious={handlePrevious}
+        onSubmit={handleSubmit}
+        isSubmitting={isPending}
+      />
+    </div>
   );
 };

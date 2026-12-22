@@ -1,6 +1,7 @@
+import { DecisionIcon } from '@/components/decisions/decision-icon';
 import { useSearchPanel } from '@/hooks/use-search-panel';
 import { NavSheet } from '@/components/nav/nav-sheet';
-import { SearchDialog } from '@/components/search/search-dialog';
+import { NavSearch } from '@/components/search/nav-search';
 import { NotificationBell } from '@/components/notifications/notification-bell';
 import { Button } from '@/components/ui/button';
 import {
@@ -15,10 +16,9 @@ import { useIsDesktop } from '@/hooks/use-is-desktop';
 import { useServerData } from '@/hooks/use-server-data';
 import { cn } from '@/lib/shared.utils';
 import { useNavStore } from '@/store/nav.store';
-import { type ReactNode, useCallback, useEffect, useState } from 'react';
+import { type ReactNode, useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { LuArrowLeft, LuListTodo } from 'react-icons/lu';
-import { MdSearch } from 'react-icons/md';
+import { LuArrowLeft } from 'react-icons/lu';
 import { useNavigate } from 'react-router-dom';
 
 interface Props {
@@ -46,8 +46,6 @@ export const TopNav = ({
   isDecisionsPanelOpen = false,
   onToggleDecisionsPanel,
 }: Props) => {
-  const [isSearchOpen, setIsSearchOpen] = useState(false);
-
   const { isNavSheetOpen, setIsNavSheetOpen } = useNavStore();
 
   const { t } = useTranslation();
@@ -125,7 +123,7 @@ export const TopNav = ({
   return (
     <header
       className={cn(
-        'flex h-13.75 items-center justify-between border-b border-[--color-border]',
+        '@container flex h-13.75 items-center justify-between border-b border-[--color-border]',
         isDesktop && hideBackButtonOnDesktop ? 'px-6' : 'px-2',
       )}
     >
@@ -134,7 +132,9 @@ export const TopNav = ({
 
         <div className="min-w-0 flex-1 select-none">
           {subheaderAboveHeader && renderSubheader()}
-          <div className="truncate text-[1.05rem] font-medium">{header}</div>
+          <div className="truncate text-lg font-semibold tracking-tight">
+            {header}
+          </div>
           {!subheaderAboveHeader && renderSubheader()}
         </div>
       </div>
@@ -158,43 +158,14 @@ export const TopNav = ({
                   variant="ghost"
                   size="icon"
                 >
-                  <LuListTodo className="size-5.5" />
+                  <DecisionIcon name="proposal" className="size-7" />
                 </Button>
               </TooltipTrigger>
               <TooltipContent>{t('decisions.actions.panel')}</TooltipContent>
             </Tooltip>
           )}
 
-          {canSearch && (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  aria-label={t('actions.search')}
-                  aria-controls={isDesktop ? 'search-panel' : undefined}
-                  aria-expanded={isDesktop ? searchPanel.isOpen : isSearchOpen}
-                  onClick={() => {
-                    if (isDesktop) {
-                      if (searchPanel.isOpen) searchPanel.close();
-                      else searchPanel.open();
-                    } else {
-                      setIsSearchOpen(true);
-                    }
-                  }}
-                  variant="ghost"
-                  size="icon"
-                >
-                  <MdSearch className="size-6" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>{t('actions.search')}</TooltipContent>
-            </Tooltip>
-          )}
-          {canSearch && (
-            <SearchDialog
-              open={!isDesktop && isSearchOpen}
-              onOpenChange={setIsSearchOpen}
-            />
-          )}
+          {canSearch && <NavSearch />}
           <NotificationBell />
         </div>
       </TooltipProvider>

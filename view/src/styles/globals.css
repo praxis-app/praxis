@@ -6,6 +6,8 @@
 @import 'tw-animate-css';
 @import './events.css';
 @import './chrome.css';
+@import './depth.css';
+@import './decisions.css';
 @import './vote-animations.css';
 
 @custom-variant dark (&:is(.dark *));

@@ -1,3 +1,4 @@
+import eventsIcon from '@/assets/images/events.svg';
 import appIconImg from '@/assets/images/app-icon.png';
 import { ChannelListDesktop } from '@/components/channels/channel-list-desktop';
 import {
@@ -40,7 +41,6 @@ import { useTranslation } from 'react-i18next';
 import {
   MdAddCircle,
   MdExpandMore,
-  MdEvent,
   MdRocketLaunch,
   MdSettings,
 } from 'react-icons/md';
@@ -98,7 +98,7 @@ export const LeftNavDesktop = ({ me }: Props) => {
                 alt={PRAXIS_NAME}
                 className="size-[1.55rem] self-center"
               />
-              <div className="self-center truncate text-base/tight font-medium tracking-[0.02em]">
+              <div className="self-center truncate text-base/tight font-semibold tracking-tight">
                 {PRAXIS_NAME}
               </div>
             </div>
@@ -190,7 +190,7 @@ export const LeftNavDesktop = ({ me }: Props) => {
           )}
           aria-current={eventsActive ? 'page' : undefined}
         >
-          <MdEvent className="size-6" />
+          <img src={eventsIcon} alt="" className="size-6" />
           {t('navigation.labels.events')}
         </Link>
       </div>

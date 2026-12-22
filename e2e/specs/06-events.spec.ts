@@ -16,7 +16,7 @@ import {
   getPollVoteSummary,
   makeProposalsRatifyWithOneAgreeVote,
   openCreateProposalDialog,
-  selectRadixOption,
+  chooseProposalAction,
 } from '../lib/polls';
 import {
   createServer,
@@ -166,7 +166,7 @@ test('user can propose and ratify an online event with all details preserved', a
 
   await openCreateProposalDialog(page);
   const dialog = page.getByRole('dialog', { name: 'Create a New Proposal' });
-  await selectRadixOption(dialog, page, 'Select an action type', 'Plan event');
+  await chooseProposalAction(dialog, page, 'Plan event');
   await dialog
     .getByPlaceholder('Enter your proposal details...')
     .fill(proposalBody);
@@ -455,7 +455,7 @@ test('event proposal accepts four attachments plus a cover photo', async ({
   await openCreateProposalDialog(page);
 
   const dialog = page.getByRole('dialog', { name: 'Create a New Proposal' });
-  await selectRadixOption(dialog, page, 'Select an action type', 'Plan event');
+  await chooseProposalAction(dialog, page, 'Plan event');
   await dialog
     .getByPlaceholder('Enter your proposal details...')
     .fill(proposalBody);

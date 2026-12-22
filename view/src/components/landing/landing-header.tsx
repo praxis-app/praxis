@@ -25,7 +25,7 @@ export const LandingHeader = ({
   const { t } = useTranslation();
 
   return (
-    <header className="border-border/70 bg-background/90 sticky top-0 z-50 border-b backdrop-blur-xl">
+    <header className="border-border/70 bg-background/90 frosted sticky top-0 z-50 border-b backdrop-blur-xl">
       <nav
         aria-label={t('landing.navigation.label')}
         className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:h-18 sm:px-6 lg:px-8"

@@ -2,7 +2,7 @@ import { type WizardStepProps } from '@/components/shared/wizard/wizard.types';
 import { AttachedImagePreview } from '@/components/images/attached-image-preview';
 import { ImageInput } from '@/components/images/image-input';
 import { useAuthData } from '@/hooks/use-auth-data';
-import { POLL_ACTION_TYPE } from '@/constants/poll-action.constants';
+import { ProposalActionPicker } from '../proposal-action-picker';
 import { type PollActionType } from '@/types/poll-action.types';
 import { type ControllerRenderProps, useFormContext } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -17,13 +17,6 @@ import {
   FormLabel,
   FormMessage,
 } from '../../../../ui/form';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '../../../../ui/select';
 import { Textarea } from '../../../../ui/textarea';
 import { type CreateProposalFormSchema } from '../create-proposal-form.types';
 
@@ -33,8 +26,10 @@ export const ProposalDetailsStep = ({ isLoading }: WizardStepProps) => {
   const { isAnon } = useAuthData();
   const { t } = useTranslation();
 
+  const action = form.watch('action');
+
   const handleProposalActionChange = (
-    value: string,
+    value: PollActionType,
     field: ControllerRenderProps<CreateProposalFormSchema>,
   ) => {
     field.onChange(value);
@@ -48,28 +43,6 @@ export const ProposalDetailsStep = ({ isLoading }: WizardStepProps) => {
     }
   };
 
-  const getProposalActionLabel = (action: PollActionType | '') => {
-    if (action === 'general') {
-      return t('proposals.actionTypes.general');
-    }
-    if (action === 'change-role') {
-      return t('proposals.actionTypes.changeRole');
-    }
-    if (action === 'change-settings') {
-      return t('proposals.actionTypes.changeSettings');
-    }
-    if (action === 'create-role') {
-      return t('proposals.actionTypes.createRole');
-    }
-    if (action === 'plan-event') {
-      return t('proposals.actionTypes.planEvent');
-    }
-    if (action === 'test') {
-      return t('proposals.actionTypes.test');
-    }
-    return '';
-  };
-
   if (isLoading) {
     return (
       <div className="text-muted-foreground text-sm">
@@ -80,15 +53,6 @@ export const ProposalDetailsStep = ({ isLoading }: WizardStepProps) => {
 
   return (
     <div className="space-y-6">
-      <div className="space-y-2">
-        <h2 className="text-lg font-semibold">
-          {t('proposals.headers.basicInfo')}
-        </h2>
-        <p className="text-muted-foreground text-sm">
-          {t('proposals.descriptions.basicInfoDescription')}
-        </p>
-      </div>
-
       <div className="space-y-4">
         <FormField
           control={form.control}
@@ -96,27 +60,10 @@ export const ProposalDetailsStep = ({ isLoading }: WizardStepProps) => {
           render={({ field }) => (
             <FormItem>
               <FormLabel>{t('proposals.labels.actionType')}</FormLabel>
-              <FormControl>
-                <Select
-                  value={field.value}
-                  onValueChange={(value) =>
-                    handleProposalActionChange(value, field)
-                  }
-                >
-                  <SelectTrigger className="w-full">
-                    <SelectValue
-                      placeholder={t('proposals.placeholders.action')}
-                    />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {POLL_ACTION_TYPE.map((action) => (
-                      <SelectItem key={action} value={action}>
-                        {getProposalActionLabel(action)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </FormControl>
+              <ProposalActionPicker
+                value={field.value}
+                onChoose={(value) => handleProposalActionChange(value, field)}
+              />
               <FormMessage />
             </FormItem>
           )}
@@ -193,7 +140,7 @@ export const ProposalDetailsStep = ({ isLoading }: WizardStepProps) => {
       <div className="flex justify-end">
         <Button
           onClick={onNext}
-          disabled={!form.formState.isValid && form.watch('action') === ''}
+          disabled={!action || (isAnon && action !== 'test')}
         >
           {t('actions.next')}
         </Button>

@@ -21,7 +21,7 @@ export const ImageUploadOverlay = ({ progress, className }: Props) => {
       data-testid="image-upload-overlay"
       className={cn(
         'bg-background/80 absolute inset-0 flex items-center justify-center',
-        'rounded-md px-4 backdrop-blur-xs',
+        'frosted rounded-md px-4 backdrop-blur-xs',
         className,
       )}
     >
