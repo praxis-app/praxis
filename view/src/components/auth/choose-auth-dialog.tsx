@@ -15,6 +15,7 @@ import {
 } from '@/constants/shared.constants';
 import { useAuthData } from '@/hooks/use-auth-data';
 import { useServerData } from '@/hooks/use-server-data';
+import { storeSessionToken } from '@/lib/pwa.utils';
 import { handleError } from '@/lib/error.utils';
 import { useAuthStore } from '@/store/auth.store';
 import { VisuallyHidden } from '@radix-ui/react-visually-hidden';
@@ -50,7 +51,7 @@ export const ChooseAuthDialog = ({ isOpen, setIsOpen, sendMessage }: Props) => {
   const { mutate: createAnonSession } = useMutation({
     mutationFn: async () => {
       const { access_token } = await api.createAnonSession(inviteToken);
-      localStorage.setItem(LocalStorageKeys.AccessToken, access_token);
+      await storeSessionToken(access_token);
       await sendMessage();
       localStorage.removeItem(LocalStorageKeys.InviteToken);
       setAccessToken(access_token);

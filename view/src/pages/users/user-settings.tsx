@@ -1,5 +1,7 @@
 import { api } from '@/client/api-client';
 import { TopNav } from '@/components/nav/top-nav';
+import { InstallAppSetting } from '@/components/settings/install-app-setting';
+import { ResetAppSetting } from '@/components/settings/reset-app-setting';
 import { NotificationSettingsForm } from '@/components/settings/notification-settings-form';
 import { UserSettingsSection } from '@/components/settings/user-settings-section';
 import { Container } from '@/components/ui/container';
@@ -8,6 +10,7 @@ import {
   NavigationPaths,
   UserSettingsSections,
 } from '@/constants/shared.constants';
+import { useInstallPrompt } from '@/hooks/use-install-prompt';
 import { useMeQuery } from '@/hooks/use-me-query';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -16,6 +19,7 @@ import { Navigate } from 'react-router-dom';
 
 export const UserSettings = () => {
   const { t } = useTranslation();
+  const { canInstall } = useInstallPrompt();
 
   const { data: meData } = useMeQuery();
   const userId = meData?.user?.id || '';
@@ -65,6 +69,18 @@ export const UserSettings = () => {
           isFirst
         >
           <UserProfileForm userProfile={profileData.user} me={meData.user} />
+        </UserSettingsSection>
+
+        <UserSettingsSection
+          section={UserSettingsSections.App}
+          title={t('navigation.labels.app')}
+          description={t('settings.descriptions.appSection')}
+        >
+          <div className="flex flex-col divide-y">
+            {/* TODO: Add a theme setting */}
+            {canInstall && <InstallAppSetting />}
+            <ResetAppSetting />
+          </div>
         </UserSettingsSection>
 
         <UserSettingsSection

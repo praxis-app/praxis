@@ -10,10 +10,8 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { PasswordInput } from '@/components/auth/password-input';
-import {
-  LocalStorageKeys,
-  NavigationPaths,
-} from '@/constants/shared.constants';
+import { NavigationPaths } from '@/constants/shared.constants';
+import { storeSessionToken } from '@/lib/pwa.utils';
 import { handleError } from '@/lib/error.utils';
 import { t } from '@/lib/shared.utils';
 import { useAuthStore } from '@/store/auth.store';
@@ -63,8 +61,8 @@ export const LoginForm = () => {
 
   const { mutate: login, isPending: isLoginPending } = useMutation({
     mutationFn: api.login,
-    onSuccess({ access_token }) {
-      localStorage.setItem(LocalStorageKeys.AccessToken, access_token);
+    async onSuccess({ access_token }) {
+      await storeSessionToken(access_token);
       setAccessToken(access_token);
       navigate(inviteToken ? `/i/${inviteToken}/join` : NavigationPaths.Root);
       setIsLoggedIn(true);

@@ -10,16 +10,20 @@
     "edit": "Edit",
     "enabled": "Enabled",
     "goToHome": "Back to home",
+    "install": "Install",
     "loading": "Loading...",
     "next": "Next",
     "previous": "Previous",
     "refresh": "Refresh",
     "remove": "Remove",
+    "reset": "Reset",
     "resizeChannelsPanel": "Resize channels panel",
     "resizeRightPanel": "Resize right panel",
+    "retry": "Retry",
     "save": "Save",
     "search": "Search",
-    "submit": "Submit"
+    "submit": "Submit",
+    "update": "Update"
   },
 
   "states": {
@@ -34,7 +38,13 @@
     "noContent": "No content to display.",
     "tryAgain": "Please try again.",
     "welcomeToPraxis": "Welcome to Praxis",
-    "accessDenied": "Access denied."
+    "accessDenied": "Access denied.",
+    "updateAvailable": "Update available",
+    "updateAvailableDescription": "Get the latest version of Praxis.",
+    "offline": "You're offline",
+    "offlineDescription": "Some features won't work until you reconnect.",
+    "connectionLost": "Can't connect to Praxis",
+    "connectionLostDescription": "Check your internet connection. Praxis will reconnect automatically when you're back online."
   },
 
   "errors": {
@@ -244,6 +254,7 @@
       "confirmLogOut": "Use this dialog to log out of your account."
     },
     "errors": {
+      "pushCleanup": "Could not disconnect notifications for the previous account. Please try again.",
       "invalidEmail": "Email is invalid.",
       "longEmail": "Email cannot exceed 254 characters",
       "longName": "Username cannot exceed 15 characters",
@@ -1120,11 +1131,15 @@
       "messageNotificationsEnabled": "New messages",
       "replyNotificationsEnabled": "Replies",
       "proposalNotificationsEnabled": "Proposals",
-      "roleNotificationsEnabled": "Roles"
+      "roleNotificationsEnabled": "Roles",
+      "pushNotifications": "Push notifications",
+      "installApp": "Install app",
+      "resetApp": "Reset app"
     },
     "descriptions": {
       "profileSection": "Update how you appear to others, including your name, photos, and bio.",
       "notificationSection": "Choose which notifications you receive across every server.",
+      "appSection": "Manage how Praxis works on this device.",
       "serverSection": "Manage settings for the current server, including proposals, invites, and roles.",
       "instanceSection": "Manage settings across the entire instance, including instance roles and servers.",
       "decisionMakingModel": "Choose from consensus, consent, or majority vote to determine how decisions are made in the server.",
@@ -1138,6 +1153,12 @@
       "votingTimeLimit": "Set a time limit for how long proposals can be voted on before they're closed or ratified.",
       "blocksOpenToAll": "When off, blocking needs a role that grants it. Everyone else can still disagree, which counts against the disagreement limit.",
       "anonymousUsersEnabled": "Allow users to participate without creating an account or providing personal information.",
+      "pushNotifications": "Get notified on this device, even when Praxis is closed.",
+      "pushKeyChanged": "The server’s notification key changed. Turn push notifications back on and save to reconnect this device.",
+      "pushNotificationsBlocked": "Notifications are blocked for this site. Allow them in your browser settings to turn this on.",
+      "installApp": "Add Praxis to this device so it opens like an app.",
+      "installAppIos": "Tap Share, then Add to Home Screen to install Praxis and enable push notifications.",
+      "resetApp": "Clear cached files and reload Praxis if it isn't loading or updating correctly. You'll stay signed in.",
       "messageNotificationsEnabled": "Get notified when someone posts in a channel you've joined.",
       "replyNotificationsEnabled": "Get notified when someone replies to your messages or forum posts.",
       "proposalNotificationsEnabled": "Get notified about new proposals, votes on your proposals, their outcomes, and scheduled events.",
@@ -1157,6 +1178,7 @@
       "blocksOpenToAll": "Whether any member can block this proposal, or only members with a role that grants it."
     },
     "errors": {
+      "pushUnavailable": "Push notifications are unavailable. Reload the page and try again.",
       "consentVotingTimeLimitRequired": "Voting time limit is required for consent decision making.",
       "majorityVoteAgreementThreshold": "Agreement threshold must be greater than 50% for majority vote."
     }
@@ -1422,6 +1444,7 @@
       "instanceSettings": "Instance Settings"
     },
     "labels": {
+      "app": "App",
       "general": "General",
       "settings": "Manage Settings",
       "serverSettings": "Server settings",

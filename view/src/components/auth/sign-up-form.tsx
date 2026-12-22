@@ -15,6 +15,7 @@ import {
   NavigationPaths,
 } from '@/constants/shared.constants';
 import { useAuthData } from '@/hooks/use-auth-data';
+import { storeSessionToken } from '@/lib/pwa.utils';
 import { handleError } from '@/lib/error.utils';
 import { t } from '@/lib/shared.utils';
 import { useAuthStore } from '@/store/auth.store';
@@ -103,8 +104,8 @@ export const SignUpForm = ({ setIsRedirecting }: Props) => {
     mutationFn: async (values: zod.infer<typeof signUpFormSchema>) => {
       return api.signUp({ ...values, inviteToken: token });
     },
-    onSuccess({ access_token }) {
-      localStorage.setItem(LocalStorageKeys.AccessToken, access_token);
+    async onSuccess({ access_token }) {
+      await storeSessionToken(access_token);
       localStorage.removeItem(LocalStorageKeys.InviteToken);
       setAccessToken(access_token);
       setInviteToken(null);

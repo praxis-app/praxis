@@ -117,7 +117,7 @@ export const ForumChannelView = ({
     ) : null;
 
   return (
-    <div className="fixed inset-0 flex">
+    <div className="safe-area fixed inset-0 flex">
       <ResizablePanel
         panel={isDesktop ? <LeftNavDesktop me={me} /> : null}
         panelType="channelsList"
