@@ -294,7 +294,7 @@ pub(crate) fn internal_error(error: impl std::fmt::Display) -> ApiError {
     ApiError::new(StatusCode::INTERNAL_SERVER_ERROR, "Internal server error.")
 }
 
-fn current_unix_timestamp() -> u64 {
+pub(super) fn current_unix_timestamp() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default()

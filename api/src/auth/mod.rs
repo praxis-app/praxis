@@ -3,6 +3,7 @@ mod handlers;
 mod middleware;
 mod routes;
 mod service;
+mod sso;
 mod types;
 
 pub(crate) use extractors::{
