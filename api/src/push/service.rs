@@ -410,7 +410,7 @@ fn build_payload(
     };
 
     PushPayload {
-        title: "Praxis",
+        title: "praxis",
         body: notification_body(notification.kind),
         path,
         tag: format!(

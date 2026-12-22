@@ -1,5 +1,8 @@
 import { expect, it, vi } from 'vitest';
-import { openNotificationTarget } from '../push-notification.utils';
+import {
+  buildPushNotification,
+  openNotificationTarget,
+} from '../push-notification.utils';
 
 const origin = 'https://praxis.test';
 const path = '/s/team/c/general?message=42';
@@ -55,3 +58,10 @@ it('forwards the deep link when a new window opens at the start URL', async () =
     expect.any(Array),
   );
 });
+
+it.each([undefined, 'Praxis', 'praxis'])(
+  'shows lowercase branding for title %s',
+  (title) => {
+    expect(buildPushNotification(() => ({ title })).title).toBe('praxis');
+  },
+);

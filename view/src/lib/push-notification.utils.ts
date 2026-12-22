@@ -1,4 +1,6 @@
-export const DEFAULT_PUSH_TITLE = 'Praxis';
+import { PRAXIS_NAME } from '../constants/app.constants';
+
+export const DEFAULT_PUSH_TITLE = PRAXIS_NAME;
 export const DEFAULT_PUSH_BODY = 'You have a new notification.';
 export const PUSH_NOTIFICATION_ICON = '/icons/pwa-192.png';
 export const NOTIFICATION_ROUTE_MESSAGE = 'praxis:route-notification';
@@ -47,7 +49,10 @@ export const buildPushNotification = (
 ): PushNotification => {
   const payload = readPayload(readJson);
   const title =
-    typeof payload.title === 'string' ? payload.title : DEFAULT_PUSH_TITLE;
+    typeof payload.title === 'string' &&
+    payload.title.toLowerCase() !== PRAXIS_NAME
+      ? payload.title
+      : DEFAULT_PUSH_TITLE;
   const body =
     typeof payload.body === 'string' ? payload.body : DEFAULT_PUSH_BODY;
 
