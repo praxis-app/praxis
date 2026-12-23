@@ -236,17 +236,15 @@ async fn create_sso_user(
     Ok(user)
 }
 
-/// Fits the provider's username, or else the email's local part, to the rules
-/// for profile names
+/// Fits the provider's username to the rules for profile names. An email is
+/// never used, since the name is visible to other members
 fn get_profile_name(claims: &CoreIdTokenClaims) -> String {
     let username = claims
         .preferred_username()
         .map(|username| username.as_str())
-        .or(claims.email().map(|email| email.as_str()))
+        .filter(|username| !username.contains('@'))
         .unwrap_or_default();
-    // Some providers use the email as the username
-    let local_part = username.split('@').next().unwrap_or_default();
-    let name: String = local_part
+    let name: String = username
         .to_lowercase()
         .chars()
         .filter(char::is_ascii)
