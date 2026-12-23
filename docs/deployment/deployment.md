@@ -66,8 +66,11 @@ default:
   access to users without a role that you choose. Check the role after the login
   steps, not inside them, or people who are already logged in skip the check.
 
-A first login is never linked to an existing account with the same email. If a
-setting is missing or invalid, single sign-on stays off and the log says why.
+A first login is never linked to an existing account with the same email.
+
+Single sign-on is off until `OIDC_ISSUER_URL` is set. If another setting is
+missing or invalid, it stays off and the log says why. The log also has the
+reason when a login fails.
 
 ## Updates
 
