@@ -91,6 +91,20 @@ async fn users_without_an_email_or_username_can_log_in() {
 }
 
 #[tokio::test]
+async fn usernames_never_come_from_an_email() {
+    let app = new_app().await;
+
+    for claims in [
+        json!({ "sub": "no-username", "email": "maria@example.com" }),
+        json!({ "sub": "email", "preferred_username": "maria@example.com" }),
+    ] {
+        let session = log_in(&app, claims).await;
+        let name = session["user"]["name"].as_str().unwrap();
+        assert!(name.starts_with("user_"), "{name}");
+    }
+}
+
+#[tokio::test]
 async fn login_never_opens_a_password_account_with_the_same_email() {
     let app = new_app().await;
     sign_up(&app, "maria@example.com").await;
