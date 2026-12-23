@@ -16,6 +16,7 @@ jsonwebtoken.workspace = true
 livekit-api.workspace = true
 migrations = { path = "../migrations" }
 mime_guess.workspace = true
+openidconnect.workspace = true
 password-auth.workspace = true
 redis = { workspace = true, features = ["aio", "tokio-comp"] }
 ring.workspace = true

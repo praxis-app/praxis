@@ -1,8 +1,12 @@
 use axum::{routing::post, Router};
 use sea_orm::DatabaseConnection;
 
-use super::handlers::{
-    create_anon_session, login, logout, signup, upgrade_anon_session, AuthState,
+use super::{
+    handlers::{
+        create_anon_session, login, logout, signup, upgrade_anon_session,
+        AuthState,
+    },
+    sso,
 };
 
 pub(crate) fn router(
@@ -17,5 +21,6 @@ pub(crate) fn router(
             post(create_anon_session).put(upgrade_anon_session),
         )
         .route("/auth/logout", post(logout))
+        .merge(sso::router())
         .with_state(AuthState::new(database, jwt_secret))
 }

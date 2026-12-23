@@ -30,18 +30,18 @@ const COVER_PHOTO_KIND: &str = "cover-photo";
 
 pub(crate) async fn create_user<C>(
     database: &C,
-    email: String,
+    email: Option<String>,
     name: String,
-    password_hash: String,
+    password_hash: Option<String>,
 ) -> Result<UserRecord, CreateUserError>
 where
     C: ConnectionTrait,
 {
     users::ActiveModel {
         id: Set(NativeUuid::new_v4()),
-        email: Set(Some(normalize_text(&email))),
+        email: Set(email.as_deref().map(normalize_text)),
         name: Set(name),
-        password: Set(Some(password_hash)),
+        password: Set(password_hash),
         ..Default::default()
     }
     .insert(database)

@@ -38,6 +38,7 @@ pub mod server_role_permissions;
 pub mod server_roles;
 pub mod servers;
 pub mod user_configs;
+pub mod user_identities;
 pub mod user_images;
 pub mod users;
 pub mod votes;
