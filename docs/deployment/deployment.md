@@ -51,7 +51,8 @@ Authentik, as well as with a password:
   authorization code flow, with the redirect URL
   `https://<your domain>/auth/sso/callback`;
 - set `OIDC_ISSUER_URL` to the issuer exactly as the provider's discovery
-  document gives it, including any trailing `/`;
+  document gives it, including any trailing `/`. It must use HTTPS, unless the
+  provider is on localhost;
 - set `OIDC_CLIENT_ID` and `OIDC_CLIENT_SECRET` to the client's credentials; and
 - set `OIDC_REDIRECT_URL` to the redirect URL registered at the provider.
 
