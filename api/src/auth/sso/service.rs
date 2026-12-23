@@ -17,7 +17,7 @@ use sea_orm::{
 };
 
 use super::{
-    config::SsoConfig,
+    config::{is_https_or_local, SsoConfig},
     types::{CompleteSsoRequest, FlowClaims, StartSsoResponse},
 };
 use crate::{
@@ -127,13 +127,13 @@ async fn discover_provider(config: &SsoConfig) -> AppResult<ProviderClient> {
         &config.http_client,
     )
     .await
-    .map_err(|error| {
-        tracing::error!("SSO provider discovery failed: {error}");
-        ApiError::new(
-            StatusCode::SERVICE_UNAVAILABLE,
-            "The SSO provider is unavailable. Try again later.",
-        )
-    })?;
+    .map_err(provider_unavailable)?;
+    // The browser opens this one, so the HTTP client never checks it
+    if !is_https_or_local(metadata.authorization_endpoint().url()) {
+        return Err(provider_unavailable(
+            "the authorization endpoint must use HTTPS",
+        ));
+    }
 
     Ok(CoreClient::from_provider_metadata(
         metadata,
@@ -141,6 +141,14 @@ async fn discover_provider(config: &SsoConfig) -> AppResult<ProviderClient> {
         Some(config.client_secret.clone()),
     )
     .set_redirect_uri(config.redirect_url.clone()))
+}
+
+fn provider_unavailable(error: impl std::fmt::Display) -> ApiError {
+    tracing::error!("SSO provider discovery failed: {error}");
+    ApiError::new(
+        StatusCode::SERVICE_UNAVAILABLE,
+        "The SSO provider is unavailable. Try again later.",
+    )
 }
 
 /// Exchanges the code for an ID token. Its claims are returned only once the
