@@ -70,7 +70,7 @@ A first login is never linked to an existing account with the same email.
 
 Single sign-on is off until `OIDC_ISSUER_URL` is set. If another setting is
 missing or invalid, it stays off and the log says why. The log also has the
-reason when a login fails.
+reason when Praxis can't reach the provider or rejects its response.
 
 ## Updates
 
