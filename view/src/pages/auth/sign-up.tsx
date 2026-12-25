@@ -1,5 +1,6 @@
 import { api } from '@/client/api-client';
 import { SignUpForm } from '@/components/auth/sign-up-form';
+import { SsoButton } from '@/components/auth/sso-button';
 import { ChannelSkeleton } from '@/components/channels/channel-skeleton';
 import { TopNav } from '@/components/nav/top-nav';
 import {
@@ -30,9 +31,8 @@ export const SignUp = () => {
   const { state } = useLocation();
   const navigate = useNavigate();
 
-  const { isFirstUser, isAnon, isRegistered, me } = useAuthData({
-    isFirstUserQueryEnabled: true,
-  });
+  const { isFirstUser, isAnon, isRegistered, isSsoEnabled, isSsoLoading, me } =
+    useAuthData({ isFirstUserQueryEnabled: true });
 
   const { isLoading: isInviteLoading, error: inviteError } = useQuery({
     queryKey: ['invites', token],
@@ -74,7 +74,16 @@ export const SignUp = () => {
     );
   }
 
-  if (isRedirecting || isRegistered || isInviteLoading) {
+  // Passwords need an invite, but SSO doesn't
+  const isPasswordAllowed = !!token || isFirstUser || isAnon;
+
+  // The password form doesn't wait for SSO, or a new check would clear it
+  if (
+    isRedirecting ||
+    isRegistered ||
+    isInviteLoading ||
+    (isSsoLoading && !isPasswordAllowed)
+  ) {
     return <ChannelSkeleton />;
   }
 
@@ -89,7 +98,7 @@ export const SignUp = () => {
     );
   }
 
-  if (!token && !isFirstUser && !isAnon) {
+  if (!isPasswordAllowed && !isSsoEnabled) {
     return (
       <>
         <TopNav onBackClick={handleLandingBackClick} />
@@ -110,14 +119,20 @@ export const SignUp = () => {
             <CardTitle className="text-center text-2xl font-bold">
               {t('auth.actions.createAccount')}
             </CardTitle>
-            <CardDescription className="text-center">
-              {isAnon
-                ? t('auth.prompts.upgradeAccount')
-                : t('auth.prompts.enterDetails')}
-            </CardDescription>
+            {isPasswordAllowed && (
+              <CardDescription className="text-center">
+                {isAnon
+                  ? t('auth.prompts.upgradeAccount')
+                  : t('auth.prompts.enterDetails')}
+              </CardDescription>
+            )}
           </CardHeader>
           <CardContent>
-            <SignUpForm setIsRedirecting={setIsRedirecting} />
+            {isPasswordAllowed && (
+              <SignUpForm setIsRedirecting={setIsRedirecting} />
+            )}
+
+            {!isAnon && <SsoButton />}
 
             {!isAnon && (
               <div className="text-muted-foreground text-center text-sm">

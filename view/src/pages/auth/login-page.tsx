@@ -1,4 +1,5 @@
 import { LoginForm } from '@/components/auth/login-form';
+import { SsoButton } from '@/components/auth/sso-button';
 import { TopNav } from '@/components/nav/top-nav';
 import {
   Card,
@@ -42,6 +43,7 @@ export const LoginPage = () => {
           </CardHeader>
           <CardContent>
             <LoginForm />
+            <SsoButton />
 
             <div className="text-muted-foreground text-center text-sm">
               {t('auth.prompts.dontHaveAccount')}{' '}
