@@ -74,7 +74,16 @@ export const SignUp = () => {
     );
   }
 
-  if (isRedirecting || isRegistered || isInviteLoading || isSsoLoading) {
+  // Passwords need an invite, but SSO doesn't
+  const isPasswordAllowed = !!token || isFirstUser || isAnon;
+
+  // The password form doesn't wait for SSO, or a new check would clear it
+  if (
+    isRedirecting ||
+    isRegistered ||
+    isInviteLoading ||
+    (isSsoLoading && !isPasswordAllowed)
+  ) {
     return <ChannelSkeleton />;
   }
 
@@ -88,9 +97,6 @@ export const SignUp = () => {
       </>
     );
   }
-
-  // Passwords need an invite, but SSO doesn't
-  const isPasswordAllowed = !!token || isFirstUser || isAnon;
 
   if (!isPasswordAllowed && !isSsoEnabled) {
     return (
