@@ -13,3 +13,18 @@ export interface LoginReq {
 export interface AuthRes {
   access_token: string;
 }
+
+export interface SsoStatusRes {
+  enabled: boolean;
+}
+
+export interface StartSsoRes {
+  authorizationUrl: string;
+  flowToken: string;
+}
+
+export interface CompleteSsoReq {
+  code: string;
+  state: string;
+  flowToken: string;
+}

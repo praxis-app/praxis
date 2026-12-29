@@ -8,6 +8,7 @@ use super::{
         internal_error, issue_access_token, signup as signup_user,
         upgrade_anon_session as upgrade_anon_session_user, validate_login,
     },
+    sso::SsoConfig,
     types::{
         CreateAnonSessionRequest, LoginRequest, SessionResponse, SignupRequest,
     },
@@ -22,6 +23,7 @@ use crate::{
 pub(super) struct AuthState {
     pub(super) database: DatabaseConnection,
     pub(super) jwt_secret: Arc<str>,
+    pub(super) sso_config: Option<Arc<SsoConfig>>,
 }
 
 impl AuthState {
@@ -32,6 +34,7 @@ impl AuthState {
         Self {
             database,
             jwt_secret: Arc::<str>::from(jwt_secret),
+            sso_config: SsoConfig::from_env().map(Arc::new),
         }
     }
 }

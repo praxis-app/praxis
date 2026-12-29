@@ -77,9 +77,10 @@ export const MessageForm = ({
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const isFieldSizingSupportedRef = useRef(true);
 
-  const { me, isFirstUser, isLoggedIn, inviteToken } = useAuthData({
-    isFirstUserQueryEnabled: true,
-  });
+  const { me, isFirstUser, isLoggedIn, isSsoEnabled, inviteToken } =
+    useAuthData({
+      isFirstUserQueryEnabled: true,
+    });
   const { serverId } = useServerData();
 
   const form = useForm<zod.infer<typeof formSchema>>({
@@ -530,7 +531,7 @@ export const MessageForm = ({
       return;
     }
     if (!isLoggedIn) {
-      if (!inviteToken && !isFirstUser) {
+      if (!inviteToken && !isFirstUser && !isSsoEnabled) {
         toast(t('messages.prompts.inviteRequired'));
         return;
       }

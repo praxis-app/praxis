@@ -205,6 +205,18 @@ async fn invited_existing_user_keeps_the_non_default_server_after_login() {
         .any(|server| server["id"] == server_id));
 }
 
+#[tokio::test]
+async fn sso_is_off_without_a_provider() {
+    let app = TestApp::new().await;
+
+    let status_response = app.get("/api/auth/sso").await;
+    assert_eq!(status_response.status(), StatusCode::OK);
+    assert_eq!(json_body(status_response).await["enabled"], false);
+
+    let start_response = app.post_json("/api/auth/sso/start", &json!({})).await;
+    assert_eq!(start_response.status(), StatusCode::NOT_FOUND);
+}
+
 async fn signup(
     app: &TestApp,
     email: &str,

@@ -25,6 +25,7 @@ export const PublicLandingPage = () => {
     isFirstUserLoading,
     isLoggedIn,
     isRegistered,
+    isSsoLoading,
     showSignUp,
     signUpPath,
   } = useAuthData({ isFirstUserQueryEnabled: true });
@@ -35,7 +36,7 @@ export const PublicLandingPage = () => {
     ? t('landing.actions.acceptInvite')
     : t('landing.actions.signUp');
 
-  const isSignUpLoading = !inviteToken && isFirstUserLoading;
+  const isSignUpLoading = !inviteToken && (isFirstUserLoading || isSsoLoading);
 
   return (
     <div className="bg-background text-foreground min-h-[calc(100dvh-var(--safe-top)-var(--safe-bottom))] overflow-hidden">

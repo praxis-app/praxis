@@ -65,3 +65,7 @@ export enum LocalStorageKeys {
   HideWelcomeMessage = 'hide-welcome-message',
   PanelWidths = 'panel-widths',
 }
+
+export enum SessionStorageKeys {
+  SsoFlowToken = 'sso-flow-token',
+}
