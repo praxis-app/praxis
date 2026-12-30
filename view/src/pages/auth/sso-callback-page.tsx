@@ -1,7 +1,6 @@
 import { api } from '@/client/api-client';
 import { ChannelSkeleton } from '@/components/channels/channel-skeleton';
 import {
-  LocalStorageKeys,
   NavigationPaths,
   SessionStorageKeys,
 } from '@/constants/shared.constants';
@@ -10,6 +9,7 @@ import {
   isAccountRevokedError,
 } from '@/lib/auth-error.utils';
 import { handleError } from '@/lib/error.utils';
+import { storeSessionToken } from '@/lib/pwa.utils';
 import { useAuthStore } from '@/store/auth.store';
 import { useNoticesStore } from '@/store/notices.store';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -33,8 +33,8 @@ export const SsoCallbackPage = () => {
 
   const { mutate: completeSso } = useMutation({
     mutationFn: api.completeSso,
-    onSuccess({ access_token }) {
-      localStorage.setItem(LocalStorageKeys.AccessToken, access_token);
+    async onSuccess({ access_token }) {
+      await storeSessionToken(access_token);
       setAccessToken(access_token);
       // Drops the anonymous user that this login may have replaced
       queryClient.resetQueries({ queryKey: ['me'] });

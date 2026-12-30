@@ -5,10 +5,16 @@ use axum::{
 use std::{error::Error, fs, path::Path, time::Duration};
 use tower_http::trace::DefaultOnRequest;
 use tracing::{Level, Span};
-use tracing_appender::{non_blocking, non_blocking::WorkerGuard, rolling};
+use tracing_appender::{
+    non_blocking,
+    non_blocking::WorkerGuard,
+    rolling::{RollingFileAppender, Rotation},
+};
 use tracing_subscriber::{
     fmt, layer::SubscriberExt, util::SubscriberInitExt, EnvFilter,
 };
+
+const MAX_LOG_FILES: usize = 14;
 
 pub(crate) fn init() -> Result<WorkerGuard, Box<dyn Error + Send + Sync>> {
     let logs_dir = Path::new("logs");
@@ -18,7 +24,11 @@ pub(crate) fn init() -> Result<WorkerGuard, Box<dyn Error + Send + Sync>> {
         EnvFilter::new("api=info,praxis=info,tower_http=info")
     });
 
-    let file_appender = rolling::daily(logs_dir, "praxis.log");
+    let file_appender = RollingFileAppender::builder()
+        .rotation(Rotation::DAILY)
+        .filename_prefix("praxis.log")
+        .max_log_files(MAX_LOG_FILES)
+        .build(logs_dir)?;
     let (file_writer, guard) = non_blocking(file_appender);
 
     let file_layer = fmt::layer()

@@ -94,6 +94,15 @@ before deploying:
 scripts/build-frontend-artifact.sh
 ```
 
+## Log retention
+
+The API writes one log file per day to the `logs` volume and keeps the 14 most
+recent files. Older files are deleted at startup and when a new daily file is
+created. Logs can include user IDs.
+
+The API also logs to the container's standard output. Docker stores that copy
+separately, so configure log rotation in Docker to limit it.
+
 ## Push signing keys
 
 Keep `VAPID_PRIVATE_KEY` stable across deployments and server moves. Back it
