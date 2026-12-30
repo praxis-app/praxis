@@ -135,7 +135,7 @@ export const PollVoteBreakdown = ({
 
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
-      <DrawerContent className="min-h-[calc(100%-4.2rem)] px-4 pb-6">
+      <DrawerContent className="min-h-[calc(100%-4.2rem)] [--drawer-bottom:1.5rem] [--drawer-x:1rem]">
         <DrawerHeader className="pt-5 pb-2">
           <DrawerTitle>{body}</DrawerTitle>
           <VisuallyHidden>

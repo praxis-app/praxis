@@ -5,6 +5,7 @@ import {
   LocalStorageKeys,
   NavigationPaths,
 } from '@/constants/shared.constants';
+import { cleanUpPushOnLogout, setAppBadge } from '@/lib/pwa.utils';
 import { useAuthStore } from '@/store/auth.store';
 import { useNavStore } from '@/store/nav.store';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -22,7 +23,10 @@ export const useLogOut = (options: UseLogOutOptions = {}) => {
   const queryClient = useQueryClient();
 
   const result = useMutation({
-    mutationFn: api.logOut,
+    mutationFn: async () => {
+      await cleanUpPushOnLogout().catch(() => undefined);
+      return api.logOut();
+    },
     onSuccess: async () => {
       localStorage.removeItem(LocalStorageKeys.AccessToken);
       localStorage.removeItem(LocalStorageKeys.InviteToken);
@@ -31,6 +35,7 @@ export const useLogOut = (options: UseLogOutOptions = {}) => {
       setAccessToken(null);
       setInviteToken(null);
       queryClient.clear();
+      setAppBadge(0);
       options.onSuccess?.();
       await navigate(NavigationPaths.Explore, { replace: true });
     },

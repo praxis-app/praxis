@@ -125,7 +125,7 @@ export const PreJoinScreen = ({
     : undefined;
 
   return (
-    <div className="bg-background fixed inset-0 z-50 flex flex-col">
+    <div className="bg-background safe-area fixed inset-0 z-50 flex flex-col">
       <TopNav
         header={t('calls.preJoin.title', { channelName: channel.name })}
         subheader={preJoinSubheader}

@@ -62,7 +62,11 @@ export const SearchPanelLayout = ({
     >
       <div
         className={
-          pageLayout ? (isOpen ? 'fixed inset-0' : undefined) : 'contents'
+          pageLayout
+            ? isOpen
+              ? 'safe-area fixed inset-0'
+              : 'safe-area'
+            : 'contents'
         }
       >
         <ResizablePanel

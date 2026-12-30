@@ -1,4 +1,5 @@
 import { ThemeProviderContext } from '@/hooks/use-theme';
+import { applyResolvedTheme } from '@/lib/theme.utils';
 import { type Theme } from '@/types/theme.types';
 import { useEffect, useState } from 'react';
 
@@ -19,23 +20,19 @@ export const ThemeProvider = ({
   );
 
   useEffect(() => {
-    const root = window.document.documentElement;
     const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
 
-    root.classList.remove('light', 'dark');
-
     if (theme === 'system') {
-      root.classList.add(mediaQuery.matches ? 'dark' : 'light');
+      applyResolvedTheme(mediaQuery.matches ? 'dark' : 'light');
     } else {
-      root.classList.add(theme);
+      applyResolvedTheme(theme);
     }
 
     const handleChange = (e: MediaQueryListEvent) => {
       if (theme !== 'system') {
         return;
       }
-      root.classList.remove('light', 'dark');
-      root.classList.add(e.matches ? 'dark' : 'light');
+      applyResolvedTheme(e.matches ? 'dark' : 'light');
     };
 
     mediaQuery.addEventListener('change', handleChange);

@@ -10,6 +10,23 @@
 
 @custom-variant dark (&:is(.dark *));
 
+@utility safe-area {
+  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+}
+
+@utility safe-frame {
+  border-style: solid;
+  border-color: transparent;
+  border-width: var(--safe-top) var(--safe-right) var(--safe-bottom)
+    var(--safe-left);
+}
+
+@utility safe-bottom {
+  padding-left: calc(var(--drawer-x, 0px) + var(--safe-left));
+  padding-right: calc(var(--drawer-x, 0px) + var(--safe-right));
+  padding-bottom: calc(var(--drawer-bottom, 0px) + var(--safe-bottom));
+}
+
 @theme inline {
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -86,6 +103,10 @@
 }
 
 :root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
   --radius: 0.625rem;
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
@@ -192,6 +213,16 @@
 }
 
 @layer utilities {
+  .user-avatar-fallback {
+    background-color: oklch(92% 0.05 var(--avatar-hue));
+    color: oklch(40% 0.12 var(--avatar-hue));
+
+    @variant dark {
+      background-color: oklch(32% 0.075 var(--avatar-hue));
+      color: oklch(85% 0.09 var(--avatar-hue));
+    }
+  }
+
   .font-inter {
     font-family: var(--font-inter);
   }

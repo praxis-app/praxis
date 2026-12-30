@@ -118,6 +118,12 @@ docker build --platform linux/amd64 --target production -t praxis:local .
 docker compose up -d --build
 ```
 
+To run the full stack locally from source, including on ARM Macs, use:
+
+```bash
+npm run docker:local
+```
+
 Production requires Linux x86_64 and a configured `.env`. Do not run `docker compose down --volumes`, since production data and uploads use named volumes.
 
 Browse the [documentation index](docs/README.md) for deployment guidance and project background.

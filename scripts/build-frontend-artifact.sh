@@ -7,7 +7,14 @@ artifact_dir="deploy/artifacts/frontend-dist"
 temporary_dir="$(mktemp -d)"
 trap 'rm -rf "$temporary_dir"' EXIT
 
+case "${1:-}" in
+  "") mode=production ;;
+  --recovery) mode=recovery ;;
+  *) echo "Usage: $0 [--recovery]" >&2; exit 1 ;;
+esac
+
 docker buildx build \
+  --build-arg "PWA_MODE=$mode" \
   --file deploy/Dockerfile.frontend-artifact \
   --output "type=local,dest=$temporary_dir" \
   .

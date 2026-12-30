@@ -63,6 +63,15 @@ pub(super) async fn get_unread_count(
         .map(Json)
 }
 
+pub(super) async fn get_total_unread_count(
+    State(state): State<NotificationsState>,
+    AuthenticatedUser(user_id): AuthenticatedUser,
+) -> AppResult<Json<UnreadCountResponse>> {
+    service::get_total_unread_count(&state.database, user_id)
+        .await
+        .map(Json)
+}
+
 pub(super) async fn mark_read(
     State(state): State<NotificationsState>,
     Path(path): Path<NotificationPath>,

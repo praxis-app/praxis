@@ -1,8 +1,16 @@
 import { cn } from '@/lib/shared.utils';
 import chroma from 'chroma-js';
 import ColorHash from 'color-hash';
+import type { CSSProperties } from 'react';
 import { LazyLoadImage } from '../images/lazy-load-image';
 import { Avatar, AvatarBadge, AvatarFallback } from '../ui/avatar';
+
+const colorHash = new ColorHash();
+
+const getFallbackStyle = (identity: string) =>
+  ({
+    '--avatar-hue': chroma(colorHash.hex(identity)).oklch()[2],
+  }) as CSSProperties;
 
 interface Props {
   name: string;
@@ -29,17 +37,6 @@ export const UserAvatar = ({
   animateOnlineStatus = false,
   skipLoadAnimation = false,
 }: Props) => {
-  const getStringAvatarProps = () => {
-    const colorHash = new ColorHash();
-    const baseColor = colorHash.hex(userId || name);
-    const color = chroma(baseColor).brighten(1.5).hex();
-    const backgroundColor = chroma(baseColor).darken(1.35).hex();
-
-    return {
-      style: { color, backgroundColor },
-    };
-  };
-
   return (
     <Avatar className={className} title={name}>
       <LazyLoadImage
@@ -56,10 +53,10 @@ export const UserAvatar = ({
       {!imageSrc && !imageId && (
         <AvatarFallback
           className={cn(
-            'min-h-full min-w-full rounded-full text-lg font-light',
+            'user-avatar-fallback min-h-full min-w-full rounded-full text-lg font-medium',
             fallbackClassName,
           )}
-          {...getStringAvatarProps()}
+          style={getFallbackStyle(userId || name)}
         >
           {name[0].toUpperCase()}
         </AvatarFallback>

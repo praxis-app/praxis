@@ -17,6 +17,7 @@ import {
 } from '../ui/dropdown-menu';
 import { UserAvatar } from '../users/user-avatar';
 import { UserProfileDrawer } from '../users/user-profile-drawer';
+import { InstallAppMenuItem } from './install-app-menu-item';
 
 export const LeftNavUserMenu = () => {
   const [showLogoutDialog, setShowLogoutDialog] = useState(false);
@@ -107,6 +108,8 @@ export const LeftNavUserMenu = () => {
             {t('users.actions.editProfile')}
           </DropdownMenuItem>
         )}
+
+        <InstallAppMenuItem canOpenSettings={!me.anonymous} />
 
         <Dialog open={showLogoutDialog} onOpenChange={setShowLogoutDialog}>
           <DialogTrigger asChild>

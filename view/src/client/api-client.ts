@@ -57,6 +57,10 @@ import {
   type ThreadPageRes,
 } from '@/types/message.types';
 import { type CreatePollReq, type PollRes } from '@/types/poll.types';
+import {
+  type PushPublicKeyRes,
+  type PushSubscriptionReq,
+} from '@/types/push.types';
 import { type ActiveDecisionsRes } from '@/types/decision.types';
 import {
   type NotificationPayload,
@@ -114,6 +118,8 @@ import axios, {
   type AxiosResponse,
   type Method,
 } from 'axios';
+
+const PUSH_REQUEST_TIMEOUT_MS = 5000;
 
 class ApiClient {
   private axiosInstance: AxiosInstance;
@@ -1166,6 +1172,11 @@ class ApiClient {
     return this.executeRequest<UnreadNotificationCountRes>('get', path);
   };
 
+  getTotalUnreadNotificationCount = async () => {
+    const path = '/users/me/notifications/unread-count';
+    return this.executeRequest<UnreadNotificationCountRes>('get', path);
+  };
+
   markNotificationRead = async (serverId: string, notificationId: string) => {
     const path = `/servers/${serverId}/notifications/${notificationId}/read`;
     return this.executeRequest<NotificationPayload>('put', path);
@@ -1227,6 +1238,47 @@ class ApiClient {
   };
 
   // -------------------------------------------------------------------------
+  // Push notifications
+  // -------------------------------------------------------------------------
+
+  getPushPublicKey = async () => {
+    const path = '/push/public-key';
+    return this.executeRequest<PushPublicKeyRes>('get', path, {
+      signal: AbortSignal.timeout(PUSH_REQUEST_TIMEOUT_MS),
+    });
+  };
+
+  getPushSubscriptionStatus = (
+    data: PushSubscriptionReq,
+    accessToken?: string,
+  ) =>
+    this.executeRequest<{ subscribed: boolean }>(
+      'post',
+      '/push/subscriptions/status',
+      {
+        data,
+        accessToken,
+        signal: AbortSignal.timeout(PUSH_REQUEST_TIMEOUT_MS),
+      },
+    );
+
+  createPushSubscription = async (data: PushSubscriptionReq) => {
+    const path = '/push/subscriptions';
+    return this.executeRequest<void>('post', path, {
+      data,
+      signal: AbortSignal.timeout(PUSH_REQUEST_TIMEOUT_MS),
+    });
+  };
+
+  deletePushSubscription = async (endpoint: string) => {
+    const path = '/push/subscriptions';
+    return this.executeRequest<void>('delete', path, {
+      data: { endpoint },
+      signal: AbortSignal.timeout(PUSH_REQUEST_TIMEOUT_MS),
+    });
+  };
+
+  // -------------------------------------------------------------------------
   // Misc.
   // -------------------------------------------------------------------------
 
@@ -1243,10 +1295,13 @@ class ApiClient {
       responseType?: AxiosResponse['config']['responseType'];
       onUploadProgress?: UploadProgressHandler;
       signal?: AbortSignal;
+      accessToken?: string;
     },
   ): Promise<T> {
     try {
-      const token = localStorage.getItem(LocalStorageKeys.AccessToken);
+      const token =
+        options?.accessToken ??
+        localStorage.getItem(LocalStorageKeys.AccessToken);
       const { inviteToken } = useAuthStore.getState();
       const headers = {
         ...(token ? { Authorization: `Bearer ${token}` } : {}),

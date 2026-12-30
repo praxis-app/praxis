@@ -142,7 +142,7 @@ export const EventsPage = () => {
   const showEventsEmptyMessage = eventsQuery.isSuccess && events.length === 0;
 
   return (
-    <div className="fixed inset-0 flex">
+    <div className="safe-area fixed inset-0 flex">
       <ResizablePanel
         panel={isDesktop ? <LeftNavDesktop me={me} /> : null}
         panelType="channelsList"

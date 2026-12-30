@@ -39,7 +39,7 @@ export const PublicLandingPage = () => {
   const isSignUpLoading = !inviteToken && (isFirstUserLoading || isSsoLoading);
 
   return (
-    <div className="bg-background text-foreground min-h-dvh overflow-hidden">
+    <div className="bg-background text-foreground min-h-[calc(100dvh-var(--safe-top)-var(--safe-bottom))] overflow-hidden">
       <LandingHeader
         canSignUp={showSignUp}
         isRegistered={isRegistered}

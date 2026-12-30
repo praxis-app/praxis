@@ -6,7 +6,7 @@ use entity::{
 };
 use sea_orm::{
     prelude::Uuid,
-    sea_query::{Expr, OnConflict},
+    sea_query::{Expr, OnConflict, Query},
     ColumnTrait, Condition, ConnectionTrait, DatabaseConnection,
     DatabaseTransaction, DbErr, EntityTrait, PaginatorTrait, QueryFilter,
     QueryOrder, QuerySelect, Set, SqlErr, TransactionTrait,
@@ -24,6 +24,7 @@ use super::{
 use crate::{
     common::{pagination::PaginationCursor, ApiError, AppResult},
     pub_sub::{PubSubService, PubSubTopic},
+    push::NotificationPush,
     servers,
 };
 
@@ -334,6 +335,21 @@ pub(crate) async fn publish_notifications(
         created.to_vec(),
     )
     .await;
+    crate::push::send_notification_pushes(
+        database,
+        created.iter().enumerate().map(|(index, notification)| {
+            NotificationPush {
+                notification: notification.clone(),
+                server_path: shaped
+                    .as_ref()
+                    .ok()
+                    .and_then(|items| items.get(index))
+                    .and_then(|item| {
+                        super::responses::server_relative_path(&item.target)
+                    }),
+            }
+        }),
+    );
     let Ok(shaped) = shaped else {
         tracing::warn!("failed to shape created notifications");
         return;
@@ -433,6 +449,35 @@ pub(super) async fn get_unread_count(
 
     get_scoped_notifications(server_id, user_id)
         .filter(notifications::Column::ReadAt.is_null())
+        .count(database)
+        .await
+        .map(|unread_count| UnreadCountResponse { unread_count })
+        .map_err(internal_error)
+}
+
+pub(super) async fn get_total_unread_count(
+    database: &DatabaseConnection,
+    user_id: Uuid,
+) -> AppResult<UnreadCountResponse> {
+    ensure_registered(database, user_id).await?;
+
+    let member_server_ids = Query::select()
+        .column(server_members::Column::ServerId)
+        .from(server_members::Entity)
+        .and_where(server_members::Column::UserId.eq(user_id))
+        .to_owned();
+
+    notifications::Entity::find()
+        .filter(notifications::Column::RecipientUserId.eq(user_id))
+        .filter(notifications::Column::ReadAt.is_null())
+        .filter(
+            Condition::any()
+                .add(
+                    notifications::Column::ServerId
+                        .in_subquery(member_server_ids),
+                )
+                .add(notifications::Column::Kind.is_in(SERVER_EXIT_KINDS)),
+        )
         .count(database)
         .await
         .map(|unread_count| UnreadCountResponse { unread_count })
@@ -655,15 +700,24 @@ async fn ensure_member(
     server_id: Uuid,
     user_id: Uuid,
 ) -> AppResult<()> {
+    ensure_registered(database, user_id).await?;
+    if servers::is_server_member(database, server_id, user_id).await? {
+        return Ok(());
+    }
+    Err(ApiError::new(StatusCode::FORBIDDEN, "Forbidden."))
+}
+
+async fn ensure_registered(
+    database: &DatabaseConnection,
+    user_id: Uuid,
+) -> AppResult<()> {
     let registered = users::Entity::find_by_id(user_id)
         .filter(users::Column::Anonymous.eq(false))
         .one(database)
         .await
         .map_err(internal_error)?
         .is_some();
-    if registered
-        && servers::is_server_member(database, server_id, user_id).await?
-    {
+    if registered {
         return Ok(());
     }
     Err(ApiError::new(StatusCode::FORBIDDEN, "Forbidden."))

@@ -7,7 +7,7 @@ use entity::{
         ModerationTargetKind,
     },
     instance_role_members, instance_role_permissions, moderation_actions,
-    server_members, user_images, users,
+    push_subscriptions, server_members, user_images, users,
 };
 use sea_orm::{
     prelude::Uuid, ActiveModelTrait, ColumnTrait, ConnectionTrait,
@@ -297,6 +297,11 @@ pub(super) async fn delete_user(
     forum::moderation::erase_user_forum_posts(&transaction, user.id).await?;
     storage_keys.extend(delete_user_images(&transaction, user.id).await?);
     remove_memberships(&transaction, user.id).await?;
+    push_subscriptions::Entity::delete_many()
+        .filter(push_subscriptions::Column::UserId.eq(user.id))
+        .exec(&transaction)
+        .await
+        .map_err(internal_error)?;
 
     let now = Utc::now().fixed_offset();
     let suffix = user.id.simple().to_string()[..8].to_owned();

@@ -15,6 +15,7 @@ services:
       CONTENT_ROOT: /app/content
     volumes:
       - content:/app/content
+      - logs:/app/logs
     depends_on:
       database:
         condition: service_healthy
@@ -84,3 +85,4 @@ volumes:
   postgres_data:
   cache:
   content:
+  logs:
