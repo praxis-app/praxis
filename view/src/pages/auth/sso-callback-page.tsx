@@ -10,6 +10,7 @@ import {
   isAccountRevokedError,
 } from '@/lib/auth-error.utils';
 import { handleError } from '@/lib/error.utils';
+import { getPostLoginPath } from '@/lib/invite.utils';
 import { useAuthStore } from '@/store/auth.store';
 import { useNoticesStore } from '@/store/notices.store';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -33,14 +34,19 @@ export const SsoCallbackPage = () => {
 
   const { mutate: completeSso } = useMutation({
     mutationFn: api.completeSso,
-    onSuccess({ access_token }) {
+    onSuccess({ access_token, isNewUser, suggestedName }) {
       localStorage.setItem(LocalStorageKeys.AccessToken, access_token);
       setAccessToken(access_token);
       // Drops the anonymous user that this login may have replaced
       queryClient.resetQueries({ queryKey: ['me'] });
-      navigate(inviteToken ? `/i/${inviteToken}/join` : NavigationPaths.Root, {
-        replace: true,
-      });
+      if (isNewUser) {
+        navigate(NavigationPaths.ChooseUsername, {
+          replace: true,
+          state: { suggestedName },
+        });
+      } else {
+        navigate(getPostLoginPath(inviteToken), { replace: true });
+      }
       setIsLoggedIn(true);
     },
     onError(error: Error) {

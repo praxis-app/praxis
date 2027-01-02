@@ -221,6 +221,7 @@
       "alreadyLoggedIn": "You're already signed in.",
       "alreadyRegistered": "You have already created an account.",
       "authenticated": "You are authenticated.",
+      "chooseUsername": "Choose a username",
       "chooseAuthFlow": "You can send this message anonymously right now or create an account to unlock more features. Which would you prefer to do?",
       "signUpToChat": "Log in or sign up to chat and make decisions with other members of this server.",
       "createAccount": "Create an account",
@@ -236,6 +237,7 @@
       "logOut": "Log out",
       "signUp": "Sign up",
       "signIn": "Sign in",
+      "continue": "Continue",
       "continueWithSso": "Continue with SSO",
       "createAccount": "Create account",
       "showPassword": "Show password",
@@ -247,14 +249,12 @@
     "errors": {
       "invalidEmail": "Email is invalid.",
       "longEmail": "Email cannot exceed 254 characters",
-      "longName": "Username cannot exceed 15 characters",
       "missingEmail": "Email cannot be empty",
       "missingName": "Username cannot be empty",
       "missingPassword": "Password cannot be empty",
       "passwordsDoNotMatch": "Passwords do not match",
       "passwordTooLong": "Password must be at most 64 characters long",
       "passwordTooShort": "Password must be at least 8 characters long",
-      "shortName": "Username must be at least 2 characters",
       "ssoFailed": "Login failed. Try again."
     }
   },

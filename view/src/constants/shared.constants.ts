@@ -27,6 +27,7 @@ export enum NavigationPaths {
   Root = '/',
   About = '/about',
   AuditLog = '/settings/audit-log',
+  ChooseUsername = '/auth/username',
   Explore = '/explore',
   Events = '/events',
   Login = '/auth/login',

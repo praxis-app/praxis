@@ -25,6 +25,8 @@ use crate::{
     instance, servers,
 };
 
+pub(crate) const NAME_MIN_LENGTH: usize = 3;
+pub(crate) const NAME_MAX_LENGTH: usize = 15;
 const PROFILE_PICTURE_KIND: &str = "profile-picture";
 const COVER_PHOTO_KIND: &str = "cover-photo";
 
@@ -677,7 +679,8 @@ async fn get_latest_user_image(
 
 fn validate_name(name: &str) -> AppResult<String> {
     let normalized = sanitize_text(name);
-    let valid = (3..=15).contains(&normalized.chars().count())
+    let valid = (NAME_MIN_LENGTH..=NAME_MAX_LENGTH)
+        .contains(&normalized.chars().count())
         && normalized.chars().all(|ch| {
             ch.is_ascii_lowercase() || ch.is_ascii_digit() || ch == '_'
         });
@@ -687,7 +690,7 @@ fn validate_name(name: &str) -> AppResult<String> {
     } else {
         Err(ApiError::new(
             StatusCode::BAD_REQUEST,
-            "Name must be 3-15 characters using lowercase letters, numbers, or underscores.",
+            format!("Name must be {NAME_MIN_LENGTH}-{NAME_MAX_LENGTH} characters using lowercase letters, numbers, or underscores."),
         ))
     }
 }

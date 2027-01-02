@@ -18,7 +18,7 @@ use sea_orm::{
 
 use super::{
     config::{is_https_or_local, SsoConfig},
-    types::{CompleteSsoRequest, FlowClaims, StartSsoResponse},
+    types::{CompleteSsoRequest, FlowClaims, SsoLogin, StartSsoResponse},
 };
 use crate::{
     auth::{
@@ -29,12 +29,10 @@ use crate::{
         },
     },
     common::{ApiError, AppResult},
-    users::{self, UserRecord},
+    users::{self, UserRecord, NAME_MAX_LENGTH, NAME_MIN_LENGTH},
 };
 
 const FLOW_TOKEN_TTL_SECONDS: u64 = 60 * 10;
-const NAME_MIN_LENGTH: usize = 3;
-const NAME_MAX_LENGTH: usize = 15;
 
 /// A client whose endpoints come from the provider's discovery document
 type ProviderClient = CoreClient<
@@ -86,7 +84,7 @@ pub(super) async fn start_login(
 pub(super) async fn complete_login(
     auth_state: &AuthState,
     payload: CompleteSsoRequest,
-) -> AppResult<UserRecord> {
+) -> AppResult<SsoLogin> {
     let config = get_config(auth_state)?;
     let flow = decode::<FlowClaims>(
         &payload.flow_token,
@@ -110,8 +108,20 @@ pub(super) async fn complete_login(
 
     let database = &auth_state.database;
     match find_user_id(database, &claims).await? {
-        Some(user_id) => get_active_user(database, user_id).await,
-        None => create_sso_user(database, &claims).await,
+        Some(user_id) => Ok(SsoLogin {
+            user: get_active_user(database, user_id).await?,
+            is_new_user: false,
+            suggested_name: None,
+        }),
+        None => {
+            let suggested_name = get_suggested_name(&claims);
+            let name = suggested_name.clone().unwrap_or_else(generate_name);
+            Ok(SsoLogin {
+                user: create_sso_user(database, &claims, name).await?,
+                is_new_user: true,
+                suggested_name,
+            })
+        }
     }
 }
 
@@ -211,6 +221,7 @@ async fn get_active_user(
 async fn create_sso_user(
     database: &DatabaseConnection,
     claims: &CoreIdTokenClaims,
+    name: String,
 ) -> AppResult<UserRecord> {
     // Some providers send an empty email for users without one
     let email = claims
@@ -218,8 +229,7 @@ async fn create_sso_user(
         .map(|email| email.to_string())
         .filter(|email| !email.is_empty());
     let (transaction, user) =
-        create_account(database, email, get_profile_name(claims), None, None)
-            .await?;
+        create_account(database, email, name, None, None).await?;
 
     user_identities::ActiveModel {
         id: Set(Uuid::new_v4()),
@@ -238,12 +248,11 @@ async fn create_sso_user(
 
 /// Fits the provider's username to the rules for profile names. An email is
 /// never used, since the name is visible to other members
-fn get_profile_name(claims: &CoreIdTokenClaims) -> String {
+fn get_suggested_name(claims: &CoreIdTokenClaims) -> Option<String> {
     let username = claims
         .preferred_username()
         .map(|username| username.as_str())
-        .filter(|username| !username.contains('@'))
-        .unwrap_or_default();
+        .filter(|username| !username.contains('@'))?;
     let name: String = username
         .to_lowercase()
         .chars()
@@ -255,11 +264,11 @@ fn get_profile_name(claims: &CoreIdTokenClaims) -> String {
         .take(NAME_MAX_LENGTH)
         .collect();
 
-    if name.len() < NAME_MIN_LENGTH {
-        let suffix = Uuid::new_v4().simple().to_string()[..8].to_owned();
-        return format!("user_{suffix}");
-    }
-    name
+    (name.len() >= NAME_MIN_LENGTH).then_some(name)
+}
+
+fn generate_name() -> String {
+    format!("user_{}", &Uuid::new_v4().simple().to_string()[..8])
 }
 
 /// The reason is only logged, since it can describe the provider's setup

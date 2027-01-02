@@ -5,7 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import { AxiosError, type AxiosResponse } from 'axios';
 import { StrictMode } from 'react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { apiMock } = vi.hoisted(() => ({
@@ -17,6 +17,10 @@ vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 
+const UsernamePage = () => (
+  <p>Username for {useLocation().state.suggestedName}</p>
+);
+
 const renderPage = () =>
   render(
     <StrictMode>
@@ -25,6 +29,7 @@ const renderPage = () =>
           <Routes>
             <Route path="/auth/sso/callback" element={<SsoCallbackPage />} />
             <Route path="/auth/login" element={<p>Login page</p>} />
+            <Route path="/auth/username" element={<UsernamePage />} />
             <Route path="/" element={<p>Home page</p>} />
           </Routes>
         </MemoryRouter>
@@ -45,6 +50,17 @@ describe('SsoCallbackPage', () => {
     expect(await screen.findByText('Home page')).toBeInTheDocument();
     expect(apiMock.completeSso).toHaveBeenCalledTimes(1);
     expect(sessionStorage.getItem(SessionStorageKeys.SsoFlowToken)).toBeNull();
+  });
+
+  it('should ask new users for a username', async () => {
+    apiMock.completeSso.mockResolvedValue({
+      access_token: 'token',
+      isNewUser: true,
+      suggestedName: 'maria',
+    });
+    renderPage();
+
+    expect(await screen.findByText('Username for maria')).toBeInTheDocument();
   });
 
   it('should tell suspended users why they cannot log in', async () => {

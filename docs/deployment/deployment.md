@@ -57,9 +57,9 @@ Authentik, as well as with a password:
 - set `OIDC_REDIRECT_URL` to the redirect URL registered at the provider.
 
 Someone's first login creates their account in the default server, without an
-invite. Everyone the provider lets log in to Praxis gets an account, so limit who
-can use it at the provider. Keycloak and Authentik let all their users in by
-default:
+invite, and asks them to choose a username. Everyone the provider lets log in to
+Praxis gets an account, so limit who can use it at the provider. Keycloak and
+Authentik let all their users in by default:
 
 - in Authentik, bind the groups or users that may use Praxis to its application;
 - in Keycloak, give the Praxis client its own browser login flow, which denies
