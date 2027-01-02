@@ -1,5 +1,6 @@
 import { api } from '@/client/api-client';
 import { validateImageInput } from '@/lib/image.utilts';
+import { nameSchema } from '@/lib/user.utils';
 import {
   type CurrentUser,
   type UpdateUserProfileReq,
@@ -9,9 +10,6 @@ import {
   BIO_MAX_LENGTH,
   DISPLAY_NAME_MAX_LENGTH,
   DISPLAY_NAME_MIN_LENGTH,
-  NAME_MAX_LENGTH,
-  NAME_MIN_LENGTH,
-  VALID_NAME_REGEX,
 } from '@/constants/user.constants';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -39,17 +37,7 @@ import { Textarea } from '../ui/textarea';
 import { UserAvatar } from './user-avatar';
 
 const userProfileSchema = zod.object({
-  name: zod
-    .string()
-    .min(NAME_MIN_LENGTH, {
-      message: t('users.errors.shortName'),
-    })
-    .max(NAME_MAX_LENGTH, {
-      message: t('users.errors.longName'),
-    })
-    .regex(VALID_NAME_REGEX, {
-      message: t('users.errors.invalidName'),
-    }),
+  name: nameSchema,
   displayName: zod
     .string()
     .min(DISPLAY_NAME_MIN_LENGTH, {

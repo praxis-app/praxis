@@ -17,14 +17,12 @@ import {
 import { useAuthData } from '@/hooks/use-auth-data';
 import { handleError } from '@/lib/error.utils';
 import { t } from '@/lib/shared.utils';
+import { nameSchema } from '@/lib/user.utils';
 import { useAuthStore } from '@/store/auth.store';
 import {
   EMAIL_MAX_LENGTH,
-  NAME_MAX_LENGTH,
-  NAME_MIN_LENGTH,
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
-  VALID_NAME_REGEX,
 } from '@/constants/user.constants';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -35,17 +33,7 @@ import * as zod from 'zod';
 
 const signUpFormSchema = zod
   .object({
-    name: zod
-      .string()
-      .min(NAME_MIN_LENGTH, {
-        message: t('auth.errors.shortName'),
-      })
-      .max(NAME_MAX_LENGTH, {
-        message: t('auth.errors.longName'),
-      })
-      .regex(VALID_NAME_REGEX, {
-        message: t('users.errors.invalidName'),
-      }),
+    name: nameSchema,
     email: zod
       .email({
         message: t('auth.errors.invalidEmail'),

@@ -23,6 +23,11 @@ export interface StartSsoRes {
   flowToken: string;
 }
 
+export interface CompleteSsoRes extends AuthRes {
+  isNewUser: boolean;
+  suggestedName: string | null;
+}
+
 export interface CompleteSsoReq {
   code: string;
   state: string;

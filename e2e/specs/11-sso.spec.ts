@@ -14,6 +14,7 @@ test('user can log in through SSO and return to the same account', async ({
 
   await page.goto('/auth/login');
   const firstLogin = await logInWithSso(page, user);
+  await new AuthPage(page).chooseUsername(user.name);
   await new AuthPage(page).expectSignedUp();
   await navigation.expectSignedInUser(user);
   await navigation.expectAccessTokenPersisted();
@@ -33,9 +34,14 @@ test('new user can sign up through SSO without an invite', async ({ page }) => {
   await expect(page).toHaveURL('/auth/signup');
   await expect(page.getByLabel('Password')).toHaveCount(0);
   await logInWithSso(page, user);
+  const chosenName = createTestUser('chosen').name;
+  await new AuthPage(page).chooseUsername(user.name, chosenName);
 
   await new AuthPage(page).expectSignedUp();
-  await new NavigationPage(page).expectSignedInUser(user);
+  await new NavigationPage(page).expectSignedInUser({
+    ...user,
+    name: chosenName,
+  });
 });
 
 test('new user can sign up through SSO and join the invited server', async ({
@@ -50,7 +56,9 @@ test('new user can sign up through SSO and join the invited server', async ({
     .first()
     .click();
   await expect(page).toHaveURL(`/auth/signup/${inviteToken}`);
-  await logInWithSso(page, createTestUser('sso-invite'));
+  const user = createTestUser('sso-invite');
+  await logInWithSso(page, user);
+  await new AuthPage(page).chooseUsername(user.name);
 
   await joinInvitedServer(page, slug, inviteToken);
 });
@@ -62,6 +70,7 @@ test('existing user can log in through SSO and join the invited server', async (
   const user = createTestUser('sso-member');
   await page.goto('/auth/login');
   await logInWithSso(page, user);
+  await new AuthPage(page).chooseUsername(user.name);
   await new AuthPage(page).expectSignedUp();
   await new NavigationPage(page).logOut();
   const { slug, inviteToken } = await createTestServer(request, 'sso-member');

@@ -1,5 +1,6 @@
 import { type RouteObject } from 'react-router-dom';
 import { LoginPage } from '../pages/auth/login-page';
+import { ChooseUsernamePage } from '@/pages/auth/choose-username-page';
 import { SignUp } from '@/pages/auth/sign-up';
 import { SsoCallbackPage } from '@/pages/auth/sso-callback-page';
 
@@ -21,6 +22,10 @@ export const authRouter: RouteObject = {
     {
       path: 'sso/callback',
       element: <SsoCallbackPage />,
+    },
+    {
+      path: 'username',
+      element: <ChooseUsernamePage />,
     },
   ],
 };

@@ -7,6 +7,7 @@ import { type UploadProgressHandler } from '@/types/api.types';
 import {
   type AuthRes,
   type CompleteSsoReq,
+  type CompleteSsoRes,
   type LoginReq,
   type SignUpReq,
   type SsoStatusRes,
@@ -152,7 +153,7 @@ class ApiClient {
 
   completeSso = async (data: CompleteSsoReq) => {
     const path = '/auth/sso/complete';
-    return this.executeRequest<AuthRes>('post', path, {
+    return this.executeRequest<CompleteSsoRes>('post', path, {
       data,
     });
   };

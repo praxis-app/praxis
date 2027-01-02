@@ -33,6 +33,14 @@ export class AuthPage {
     await this.page.getByRole('button', { name: 'Create account' }).click();
   }
 
+  async chooseUsername(suggestedName: string, name = suggestedName) {
+    await expect(this.page).toHaveURL('/auth/username');
+    const input = this.page.getByLabel('Username');
+    await expect(input).toHaveValue(suggestedName);
+    await input.fill(name);
+    await this.page.getByRole('button', { name: 'Continue' }).click();
+  }
+
   async expectSignedUp() {
     await expect(this.page).toHaveURL(/\/s\/[^/]+\/c\/[^/]+\/?/);
   }

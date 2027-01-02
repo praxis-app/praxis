@@ -59,6 +59,8 @@ async fn first_login_creates_an_account_that_later_logins_open() {
     let first = log_in(&app, maria()).await;
     assert_eq!(first["user"]["name"], "maria_lopez");
     assert_eq!(first["user"]["email"], "maria@example.com");
+    assert_eq!(first["isNewUser"], true);
+    assert_eq!(first["suggestedName"], "maria_lopez");
     let me = current_user(&app, &first).await;
     assert_eq!(me["serversCount"], 1);
     assert_ne!(me["permissions"]["instance"], json!([]));
@@ -67,6 +69,8 @@ async fn first_login_creates_an_account_that_later_logins_open() {
     let changed = json!({ "sub": "maria", "email": "new@example.com" });
     let second = log_in(&app, changed).await;
     assert_eq!(second["user"], first["user"]);
+    assert_eq!(second["isNewUser"], false);
+    assert_eq!(second["suggestedName"], Value::Null);
 
     let other = log_in(&app, json!({ "sub": "other" })).await;
     assert_ne!(other["user"]["id"], first["user"]["id"]);
@@ -87,6 +91,8 @@ async fn users_without_an_email_or_username_can_log_in() {
         assert_eq!(session["user"]["email"], Value::Null);
         let name = session["user"]["name"].as_str().unwrap();
         assert!(name.starts_with("user_"));
+        assert_eq!(session["isNewUser"], true);
+        assert_eq!(session["suggestedName"], Value::Null);
     }
 }
 
@@ -101,6 +107,29 @@ async fn usernames_never_come_from_an_email() {
         let session = log_in(&app, claims).await;
         let name = session["user"]["name"].as_str().unwrap();
         assert!(name.starts_with("user_"), "{name}");
+        assert_eq!(session["suggestedName"], Value::Null);
+    }
+}
+
+#[tokio::test]
+async fn suggested_names_fit_the_rules_for_profile_names() {
+    let app = new_app().await;
+
+    for (username, suggested_name) in
+        [("Bob", "bob"), ("Maria-Fernanda.Lopez", "maria_fernanda_")]
+    {
+        let claims = json!({ "sub": username, "preferred_username": username });
+        let session = log_in(&app, claims).await;
+        assert_eq!(session["suggestedName"], suggested_name);
+
+        let response = app
+            .put_json_with_bearer(
+                "/api/users/profile",
+                &json!({ "name": suggested_name }),
+                session["access_token"].as_str().unwrap(),
+            )
+            .await;
+        assert!(response.status().is_success(), "{username}");
     }
 }
 

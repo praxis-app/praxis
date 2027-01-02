@@ -10,11 +10,9 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { PasswordInput } from '@/components/auth/password-input';
-import {
-  LocalStorageKeys,
-  NavigationPaths,
-} from '@/constants/shared.constants';
+import { LocalStorageKeys } from '@/constants/shared.constants';
 import { handleError } from '@/lib/error.utils';
+import { getPostLoginPath } from '@/lib/invite.utils';
 import { t } from '@/lib/shared.utils';
 import { useAuthStore } from '@/store/auth.store';
 import {
@@ -66,7 +64,7 @@ export const LoginForm = () => {
     onSuccess({ access_token }) {
       localStorage.setItem(LocalStorageKeys.AccessToken, access_token);
       setAccessToken(access_token);
-      navigate(inviteToken ? `/i/${inviteToken}/join` : NavigationPaths.Root);
+      navigate(getPostLoginPath(inviteToken));
       setIsLoggedIn(true);
     },
     onError(error: Error) {
